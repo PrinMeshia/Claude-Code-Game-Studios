@@ -4,7 +4,7 @@
 
 The loop is the default execution model for bounded development goals that need multiple implementation and verification steps. It replaces the one-shot pattern "read a large prompt → implement everything → report" with a compact, resumable state machine.
 
-It is **not** a prompt that is blindly repeated. The next action is selected from the observed repository state and the remaining acceptance criteria.
+It is **not** a prompt that is blindly repeated. The next action is selected from the observed repository state and the remaining acceptance criteria. Existing project workflows remain authoritative: when a dedicated skill owns a phase (for example `/dev-story`, `/story-done`, or `/prototype`), the loop invokes or follows that workflow rather than recreating or bypassing its gates.
 
 ## Operating cycle
 
