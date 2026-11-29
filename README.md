@@ -136,6 +136,7 @@ Hooks fail gracefully if optional tools are missing — you just lose validation
 
    Other ways in:
    - `/next-step` — names the one next step wherever you are
+   - `/goal-loop [goal]` — carries a bounded development goal through verified iterations
    - `/brainstorm` — explore game ideas from scratch
    - `/setup-engine godot 4.7` — configure an engine if you already know you want one
    - `/project-stage-detect` — analyze an existing project
