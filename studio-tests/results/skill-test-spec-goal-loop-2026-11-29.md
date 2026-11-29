@@ -61,3 +61,41 @@ The catalog records the reported pre-fix behavioral result as `PARTIAL` on 2026-
 ```
 
 No post-fix test result is asserted by this report.
+
+## Post-fix retest (2026-11-29)
+
+> Provenance: run by Claude Code with `/skill-test` after commit `ad4d47d`. Both modes read files only; neither runs `/goal-loop`. A PASS means the written instructions cover each assertion, not that a model follows them at runtime. Everything above this section is the pre-fix baseline, kept unchanged; this section is the retest it asks for.
+
+### Static check
+
+**Result: COMPLIANT** — 0 failures, 0 warnings (baseline: WARNINGS).
+
+| Check | Result | Notes |
+|---|---|---|
+| 1. Frontmatter fields | PASS | All five required fields present |
+| 2. Multiple phases | PASS | 6 `##` sections; 6 numbered iteration steps |
+| 3. Verdict keywords | PASS | PASS, FAIL, BLOCKED |
+| 4. Collaborative protocol | PASS | Asks "May I write" before creating mission state (baseline: WARN) |
+| 5. Next-step handoff | PASS | Completion item 6 |
+| 6. Fork context | PASS | Not applicable: `context: fork` is not set |
+| 7. Argument hint | PASS | Covers a goal or an existing mission-state path |
+
+### Behavioral specification
+
+**Result: PASS** — 0 FAIL, 0 PARTIAL, 0 NOT ASSESSED (baseline: PARTIAL). The spec has no Static Assertions section, so none were evaluated. The spec was extended alongside the fixes, so this run covers more assertions than the baseline.
+
+| Case | Result | Assertions |
+|---|---|---|
+| 1. New bounded goal | PASS | 7/7 |
+| 2. Missing criterion | PASS | 2/2 |
+| 3. Approval gate reached | PASS | 4/4 (baseline: PARTIAL) |
+| 4. Verification unavailable | PASS | 3/3 |
+| 5. Non-converging failure | PASS | 3/3 |
+| 6. Resume existing mission | PASS | 3/3 |
+
+Protocol compliance: 7/7 spec lines PASS and 4/4 floor checks PASS (the baseline had three PARTIAL lines).
+
+### Not covered
+
+- Runtime behavior: `/goal-loop` was not executed.
+- If the user declines creation of the mission-state file, no `NEEDS USER` checkpoint can be persisted. The skill stops read-only instead. Case 1 covers the refusal; Case 3 does not cover a gate reached without a state file.

@@ -304,10 +304,10 @@ skills:
   # Medium, then low — skill testing first, then authoring, analysis, sprint reporting and utility skills
   - name: goal-loop
     spec: studio-tests/skills/utility/goal-loop.md
-    last_static: ""
-    last_static_result: ""
+    last_static: "2026-11-29"
+    last_static_result: "COMPLIANT"
     last_spec: "2026-11-29"
-    last_spec_result: "PARTIAL"
+    last_spec_result: "PASS"
     last_category: ""
     last_category_result: ""
     priority: medium
