@@ -306,8 +306,8 @@ skills:
     spec: studio-tests/skills/utility/goal-loop.md
     last_static: ""
     last_static_result: ""
-    last_spec: ""
-    last_spec_result: ""
+    last_spec: "2026-11-29"
+    last_spec_result: "PARTIAL"
     last_category: ""
     last_category_result: ""
     priority: medium
