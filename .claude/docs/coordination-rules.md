@@ -60,3 +60,8 @@ When an orchestration skill spawns multiple independent agents:
 2. Collect all results before proceeding to dependent phases
 3. If any agent is BLOCKED, surface it immediately — do not silently skip
 4. Always produce a partial report if some agents complete and others block
+
+
+## Token-Efficient Orchestration
+
+Apply .claude/docs/token-efficient-orchestration.md to every task. **One primary owner is the default; delegation is conditional, not automatic.** Do not create a fixed director/producer/developer/writer chain. Invoke leadership agents only for decisions in their domain, and specialists only for distinct expertise or independent deliverables. Keep handoffs brief and reference existing artifacts instead of copying conversation history. Parallelize only independent work with non-overlapping write scopes. Preserve all safety, evidence, testing, and approval requirements.
