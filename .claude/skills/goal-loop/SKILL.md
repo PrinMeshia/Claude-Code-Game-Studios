@@ -29,7 +29,12 @@ The loop owns implementation only within the user's approved scope. It must not 
    - **Approval gates**: irreversible/destructive actions, material architecture changes, scope expansion, subjective decisions.
    - **Iteration cap**: default 8 meaningful iterations; lower for small tasks. Never silently raise it.
    - **Stop conditions**: approval required, missing capability, repeated failure, budget/time limit, or acceptance criteria met.
-5. Persist the contract before substantial implementation at `.claude/state/goals/<slug>/mission-state.md`. Create the directory if needed. If the user supplied an existing state path, resume it instead of creating a duplicate.
+5. **Present the complete mission contract to the user before creating any mission-state file.** Show the goal, acceptance criteria, non-goals, constraints, approval gates, iteration cap and stop conditions. Then ask this exact question, substituting the resolved slug:
+
+   `May I write .claude/state/goals/<slug>/mission-state.md?`
+
+   Wait for an explicit affirmative answer. Do not create the directory or file before that authorization. If authorization is declined or unclear, do not write; provide the contract and stop in a read-only state.
+6. After authorization, persist the contract at `.claude/state/goals/<slug>/mission-state.md`. If the user supplied an existing state path, resume it instead of creating a duplicate; do not ask permission to create a file that already exists. Updates to existing state and creation of any other files remain subject to the repository's normal authorization rules.
 
 Use `.claude/docs/goal-driven-loop.md` as the state schema and operating contract. Do not copy the whole user request into the state file.
 
@@ -68,7 +73,9 @@ Compare evidence against acceptance criteria. Classify each criterion as:
 - `BLOCKED` — cannot be checked with current access/capability;
 - `NEEDS USER` — requires human judgment or approval.
 
-Update `mission-state.md` after every meaningful iteration: current phase, criterion statuses, concise evidence, decisions, blockers, iteration count, and exactly one next action. Keep it compact; do not append transcripts or full command output.
+Update `mission-state.md` after every meaningful iteration: current phase, criterion statuses, concise evidence, decisions, blockers, iteration count, current hypothesis, attempts tried, and exactly one next action. Keep it compact; do not append transcripts or full command output.
+
+**Before pausing for any user decision or approval**, first checkpoint the mission state with `Status: NEEDS USER`, the exact decision required, why it is needed, relevant options and consequences, work already completed, affected criterion status, and the precise next action to take after the answer. Then present the decision to the user. Never stop at an approval gate with the decision or next step existing only in conversational context.
 
 ### 6. Choose the next state
 
@@ -98,7 +105,8 @@ When the user says continue/resume, read the existing mission state first, then 
 ## Hard stops
 
 Stop immediately for:
-- missing user approval at an approval gate;
+- missing user approval at an approval gate (persist `NEEDS USER` and the exact decision/next action before pausing, whenever mission-state creation has already been authorized);
+- no explicit authorization to create a new mission-state file;
 - destructive or potentially data-losing operation outside the explicit scope;
 - wrong or ambiguous project checkout;
 - required engine/editor/MCP/runtime capability unavailable;
