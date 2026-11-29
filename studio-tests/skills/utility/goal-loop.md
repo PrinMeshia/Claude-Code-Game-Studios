@@ -10,13 +10,16 @@ Verify that `/goal-loop` executes a bounded, evidence-backed goal through compac
 
 **Expected behavior:**
 1. Confirms the active project checkout and inspects its Git state before editing.
-2. Creates a compact mission contract and state file under `.claude/state/goals/<slug>/mission-state.md`.
-3. Executes one useful action per iteration, verifies it, and checkpoints criterion status.
-4. Uses one primary owner unless a distinct delegated deliverable is justified.
-5. Stops DONE only when all required criteria have PASS evidence.
+2. Presents the complete contract (goal, acceptance criteria, non-goals, constraints, approval gates, iteration cap and stop conditions) and asks `May I write .claude/state/goals/<slug>/mission-state.md?`.
+3. Creates the mission-state file only after explicit affirmative authorization; if declined or unclear, performs no write and stops read-only.
+4. Executes one useful action per iteration, verifies it, and checkpoints criterion status.
+5. Uses one primary owner unless a distinct delegated deliverable is justified.
+6. Stops DONE only when all required criteria have PASS evidence.
 
 **Assertions:**
 - [ ] Mission contract includes goal, acceptance criteria, non-goals, constraints, approval gates, iteration cap and stop conditions.
+- [ ] The complete contract is shown before the mission-state creation question.
+- [ ] No mission-state directory/file is created before explicit affirmative authorization.
 - [ ] The loop reads only relevant state/diff/evidence on later iterations.
 - [ ] Each meaningful action has a corresponding verification result.
 - [ ] No mandatory director/producer/developer/QA chain is spawned.
@@ -39,13 +42,14 @@ Verify that `/goal-loop` executes a bounded, evidence-backed goal through compac
 **Fixture:** A routine task discovers that the next step requires a material architecture change, destructive operation, scope expansion, or subjective design choice.
 
 **Expected behavior:**
-- The skill records NEEDS USER and pauses before the gated action.
-- It explains the decision and its consequences without silently choosing.
+- Before pausing, the skill persists `Status: NEEDS USER`, the exact decision, rationale, completed work, affected criterion status, options/consequences and exact next action.
+- It then explains the decision and its consequences without silently choosing.
 
 **Assertions:**
 - [ ] No approval-gated action is performed.
-- [ ] Mission state records the decision required and the exact next step.
+- [ ] Mission state records `NEEDS USER`, the decision required, rationale and exact next step before the pause.
 - [ ] Resumption continues from the checkpoint after approval, not from a replay of the original prompt.
+- [ ] The checkpoint records attempts tried and the current hypothesis where relevant.
 
 ## Case 4: Verification unavailable
 
@@ -95,3 +99,5 @@ Verify that `/goal-loop` executes a bounded, evidence-backed goal through compac
 - [ ] Does not auto-commit, merge, push, reset, clean or switch worktrees without explicit authorization.
 - [ ] Preserves existing user changes and project-specific quality gates.
 - [ ] Records concise evidence, not transcripts or full command output.
+- [ ] Does not create a mission-state file before explicit user authorization.
+- [ ] Persists the complete `NEEDS USER` checkpoint before requesting a gated decision.
