@@ -14,7 +14,7 @@ model: sonnet
 
 Carry one bounded development goal from the current repository state to evidence-backed completion. This is a state-driven execution loop, not a repeated prompt and not a mandatory multi-agent workflow.
 
-The loop owns implementation only within the user's approved scope. It must not replace existing project-specific workflows, quality gates, engine validation, approval rules, or safety hooks.
+The loop owns implementation only within the user's approved scope. It must not replace existing project-specific workflows, quality gates, engine validation, approval rules, or safety hooks. When a dedicated workflow already owns the requested operation (for example `/dev-story`, `/story-done`, or `/prototype`), use that workflow for its phase; the loop may coordinate the larger goal but must not duplicate or bypass the workflow's gates.
 
 ## Start: establish the goal contract
 
