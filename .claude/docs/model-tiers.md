@@ -71,23 +71,25 @@ the session's model. Whether the tier takes effect depends on how the skill star
 (see the table at the top of this file).
 
 **Agent model tiers.** 30 agents use `model: inherit` and run on the session's
-model. 19 are pinned:
+model. 19 are pinned to Sonnet:
 
-- **opus (3):** `creative-director`, `producer`, `technical-director`. Under an
-  Opus session an `opus` pin runs on the session's exact model, `[1m]` included,
-  so it never gets a smaller window than its parent.
-- **sonnet (16):** `lead-programmer`, `prototyper`, `devops-engineer`,
-  `community-manager` and the 12 engine sub-specialists:
+- **sonnet (19):** `creative-director`, `producer`, `technical-director`,
+  `lead-programmer`, `prototyper`, `devops-engineer`, `community-manager` and
+  the 12 engine sub-specialists:
   `godot-csharp-specialist`, `godot-gdextension-specialist`,
   `godot-gdscript-specialist`, `godot-shader-specialist`,
   `ue-blueprint-specialist`, `ue-gas-specialist`, `ue-replication-specialist`,
   `ue-umg-specialist`, `unity-addressables-specialist`,
   `unity-dots-specialist`, `unity-shader-specialist`, `unity-ui-specialist`.
-  `/dev-story` and `/code-review` spawn the sub-specialists named in
+  Leadership agents are pinned to Sonnet to avoid an Opus premium on routine
+  consultations; an orchestrator may explicitly request Opus for a genuinely
+  high-stakes synthesis or formal decision. `/dev-story` and `/code-review` spawn the sub-specialists named in
   `project.yaml`'s `specialists` block (which `/setup-engine` writes); `/team-ui` spawns
   `unity-ui-specialist` and `ue-umg-specialist`; `/team-release` spawns
   `devops-engineer` and `community-manager`, and `/team-live-ops` spawns
   `community-manager`.
+- **opus (0):** no agent is pinned to Opus by default. Reserve explicit Opus
+  invocation for high-stakes synthesis or formal gates.
 - **haiku (0):** no agent. The Haiku row above is for read-only lookups and
   formatting; every agent drafts, writes or judges. Building CI pipelines and
   writing player-facing text are Sonnet work, as they are for `/patch-notes`.
