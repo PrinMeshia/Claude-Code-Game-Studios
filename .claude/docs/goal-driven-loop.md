@@ -39,7 +39,9 @@ Default path: `.claude/state/goals/<slug>/mission-state.md`.
 
 The state file is the durable source of truth for resuming a mission. It stores only the goal contract, current phase, iteration number, criterion statuses, concise evidence, decisions/blockers, and one next action. It must not become a transcript, duplicate the original prompt, or contain copied full test logs.
 
-Update it after each meaningful iteration. On resume, validate that the recorded repository and evidence state remain current before relying on them.
+Before creating a new mission-state file, present the complete mission contract to the user and obtain explicit authorization by asking: `May I write .claude/state/goals/<slug>/mission-state.md?`. Do not create the directory or file before an affirmative answer. If declined or unclear, remain read-only and stop. An existing mission-state file can be resumed without asking to create it; all other writes remain subject to normal project authorization.
+
+Update it after each meaningful iteration. Before pausing at an approval or human-judgment gate, first persist `Status: NEEDS USER`, the exact decision required, rationale, relevant options/consequences, completed work, affected criterion status, and exactly what action follows the user's answer. On resume, validate that the recorded repository and evidence state remain current before relying on them.
 
 ### Criterion statuses
 
@@ -119,6 +121,10 @@ This project skill is the portable, project-governed workflow. It does not depen
 - Phase:
 - Last observed Git state:
 - Decisions:
+- Decision required (when NEEDS USER):
+- Decision rationale/options/consequences:
+- Attempts tried:
+- Current hypothesis:
 
 ## Evidence
 | Criterion | Status | Evidence |
@@ -129,5 +135,5 @@ This project skill is the portable, project-governed workflow. It does not depen
 - None
 
 ## Next action
-- <one concrete action>
+- <one concrete action, including the exact action after a pending user decision>
 ```
