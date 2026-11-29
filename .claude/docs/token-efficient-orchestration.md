@@ -72,6 +72,25 @@ Avoid repeated task restatements, generic explanations, lengthy progress updates
 
 Do not sacrifice correctness for brevity: preserve required tests, security checks, approval gates, and explicit uncertainty. Never claim an action or test succeeded without evidence.
 
+## Goal-driven iteration
+
+For bounded multi-step development goals, use the `/goal-loop` skill and
+`.claude/docs/goal-driven-loop.md`. Do not treat the loop as repeated prompt
+replay: the persistent mission state is the source of truth, and each cycle
+chooses one action from the latest observed state.
+
+- One primary owner executes the loop by default; specialists are conditional.
+- Persist only the goal contract, criterion status, concise evidence, blockers,
+  iteration count and one next action.
+- Re-read only the mission state, relevant diff, and evidence invalidated by
+  intervening changes.
+- Verify each meaningful action before moving to the next one.
+- Default to 8 meaningful iterations; stop on approval, access, non-convergence,
+  or the cap rather than spinning.
+- Do not add a Stop hook that reinjects the entire prompt or automatically
+  spawns agents. Existing session hooks remain responsible for their current
+  audit/checkpoint functions.
+
 ## Model and reasoning cost
 
 - Keep the session model as the default. Do not escalate a model merely because a leadership agent or specialist is available.
