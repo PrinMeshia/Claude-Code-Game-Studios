@@ -1,0 +1,204 @@
+# CCGS Tool Capability Registry
+#
+# This file defines capability contracts, not provider availability.
+# Provider operations are declared separately in providers.example.yaml or
+# in a future secret-free runtime provider configuration.
+# Do not mark a provider available merely because it appears in this file.
+
+schema_version: 1
+registry_version: 1
+status: draft
+
+permission_classes:
+  - READ_ONLY
+  - LOCAL_WRITE
+  - EXTERNAL_WRITE
+  - BILLABLE
+  - DESTRUCTIVE
+
+capabilities:
+  - id: image.generate
+    version: 1
+    description: Generate a raster image from a text or structured prompt.
+    inputs:
+      mime_types: [text/plain, application/json]
+    outputs:
+      mime_types: [image/png, image/jpeg, image/webp]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - decodable_image
+      - dimensions_within_contract
+    enabled: false
+    notes: Enable only after a real provider adapter and policy are verified.
+
+  - id: image.edit
+    version: 1
+    description: Edit an existing image using a prompt and approved references.
+    inputs:
+      mime_types: [image/png, image/jpeg, image/webp, text/plain]
+    outputs:
+      mime_types: [image/png, image/jpeg, image/webp]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - decodable_image
+      - dimensions_within_contract
+    enabled: false
+
+  - id: video.generate
+    version: 1
+    description: Generate a video from a prompt and optional approved references.
+    inputs:
+      mime_types: [text/plain, application/json, image/png, image/jpeg]
+    outputs:
+      mime_types: [video/mp4, video/webm]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - decodable_video
+      - duration_within_contract
+      - frame_rate_within_contract
+    enabled: false
+
+  - id: asset.generate_3d
+    version: 1
+    description: Generate a 3D asset from a prompt and optional approved references.
+    inputs:
+      mime_types: [text/plain, application/json, image/png, image/jpeg]
+    outputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - model_file_parses
+      - geometry_budget
+      - scale_and_units
+      - material_and_texture_integrity
+      - target_dcc_or_engine_import
+    enabled: false
+
+  - id: asset.retexture
+    version: 1
+    description: Create or modify textures/material appearance for an existing 3D asset.
+    inputs:
+      mime_types: [model/gltf-binary, model/gltf+json, image/png, image/jpeg, text/plain]
+    outputs:
+      mime_types: [model/gltf-binary, model/gltf+json]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - model_file_parses
+      - texture_dimensions
+      - material_references_resolve
+    enabled: false
+
+  - id: asset.remesh
+    version: 1
+    description: Remesh or optimize an existing 3D asset.
+    inputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    outputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - model_file_parses
+      - geometry_budget
+      - topology_checks
+    enabled: false
+
+  - id: asset.rig
+    version: 1
+    description: Generate or apply a skeleton/rig to a compatible 3D asset.
+    inputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    outputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - model_file_parses
+      - skeleton_hierarchy_valid
+      - skin_weights_valid
+    enabled: false
+
+  - id: asset.animate
+    version: 1
+    description: Generate or apply animation to a compatible rigged asset.
+    inputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream, text/plain]
+    outputs:
+      mime_types: [model/gltf-binary, model/gltf+json, application/octet-stream]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_billable_operation: true
+    validation:
+      - animation_tracks_valid
+      - skeleton_binding_valid
+      - playback_smoke_test
+    enabled: false
+
+  - id: media.transcode
+    version: 1
+    description: Convert media between supported local formats using a local tool.
+    inputs:
+      mime_types: [image/*, video/*, audio/*]
+    outputs:
+      mime_types: [image/*, video/*, audio/*]
+    permission_classes: [LOCAL_WRITE]
+    human_approval:
+      required_for_first_use: false
+      required_for_overwrite: true
+    validation:
+      - output_decodes
+      - output_matches_requested_codec
+    enabled: false
+    notes: Requires a locally detected and functionally verified transcoder.
+
+  - id: dcc.scene.inspect
+    version: 1
+    description: Read-only inspection of a scene in a connected digital content creation tool.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - runtime_identity_verified
+      - scene_snapshot_current
+    enabled: false
+
+  - id: engine.asset.import
+    version: 1
+    description: Import a validated asset into the selected game engine project.
+    inputs:
+      mime_types: [model/gltf-binary, model/gltf+json, image/*, audio/*, video/*]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [LOCAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+      required_for_overwrite: true
+    validation:
+      - target_project_identity_verified
+      - import_completed
+      - asset_reference_resolves
+    enabled: false
