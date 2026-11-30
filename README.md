@@ -247,6 +247,22 @@ for the migration boundaries and implementation requirements.
 
 ---
 
+## Environment Readiness and Tool Capabilities
+
+The framework also defines a staged architecture for mission-scoped environment
+checks (ERC) and provider-neutral tool capability routing (TCR). Meshy and
+Higgsfield are documented as optional provider candidates; their presence in
+example configuration does not imply a live connection or verified operation.
+
+- [Architecture contract](docs/architecture/environment-readiness-and-tool-capability-registry.md)
+- [Integration prompt for Claude Code](PROMPT-INTEGRATION-CCGS.md)
+- [Integration checklist](INTEGRATION-CHECKLIST.md)
+- [Capability catalogue](.claude/registries/tool-capabilities.yaml)
+- [Example provider profiles](.claude/registries/providers.example.yaml)
+
+These files define the proposed contracts and rollout gates. They do not claim
+that provider adapters or ERC/TCR runtime behavior are already implemented.
+
 ## Project Structure
 
 ```
