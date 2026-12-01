@@ -53,11 +53,13 @@ _ccgs_context_read_project_id() {
 }
 
 _ccgs_context_id_matches() {
-  [ "$1" = "$2" ] && return 0
+  local actual="$1" expected="$2"
+  [ "$actual" = "$expected" ] && return 0
   case "${OSTYPE:-}" in
     msys*|cygwin*|win32*)
-      [ "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" = \\
-        "$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')" ]
+      actual="$(printf '%s' "$actual" | tr '[:upper:]' '[:lower:]')"
+      expected="$(printf '%s' "$expected" | tr '[:upper:]' '[:lower:]')"
+      [ "$actual" = "$expected" ]
       ;;
     *) return 1 ;;
   esac
