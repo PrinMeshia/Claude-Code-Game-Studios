@@ -82,7 +82,17 @@ if [ "$PROJECT_ID" != "." ]; then
     exit 6
   fi
   GIT_ROOT="$(cd -P "$GIT_ROOT" 2>/dev/null && pwd -P)"
-  if [ "$GIT_ROOT" != "$PROJECT_ROOT" ]; then
+  paths_equal() {
+    local left="$1" right="$2"
+    if command -v cygpath >/dev/null 2>&1; then
+      left="$(cygpath -am "$left" 2>/dev/null)" || return 1
+      right="$(cygpath -am "$right" 2>/dev/null)" || return 1
+      left="$(printf '%s' "$left" | tr '[:upper:]' '[:lower:]')"
+      right="$(printf '%s' "$right" | tr '[:upper:]' '[:lower:]')"
+    fi
+    [ "$left" = "$right" ]
+  }
+  if ! paths_equal "$GIT_ROOT" "$PROJECT_ROOT"; then
     echo "launch-project: selected project is nested inside another Git repository." >&2
     echo "  selected: $PROJECT_ROOT" >&2
     echo "  git root: $GIT_ROOT" >&2
@@ -157,8 +167,8 @@ preflight_shared_directory() {
   if [ -d "$target_dir" ]; then
     actual="$(cd -P "$target_dir" 2>/dev/null && pwd -P)" || actual=""
     expected="$(cd -P "$source_dir" 2>/dev/null && pwd -P)" || expected=""
-    if [ -n "$actual" ] && [ "$actual" = "$expected" ]; then
-      return 0
+    if [ -n "$actual" ] && paths_equal "$actual" "$expected"; then
+      return 3
     fi
     if directory_is_exact_copy "$source_dir" "$target_dir"; then
       return 2
@@ -241,15 +251,18 @@ if [ "$PROJECT_ID" != "." ]; then
   mkdir -p "$PROJECT_ROOT/.claude"
 
   # Preflight both directories before moving either one. Return code 2 means an
-  # exact duplicate can be adopted; 0 means absent/already linked; 1 is a hard
-  # conflict and leaves the project tree untouched.
+  # exact copy can be adopted; 3 means the correct link already exists; 0 means
+  # absent; 1 is a hard conflict and leaves the project tree untouched.
   HOOKS_STATE=0
   if preflight_shared_directory "$FRAMEWORK_ROOT/.claude/hooks" "$PROJECT_ROOT/.claude/hooks" "hooks"; then
     :
   else
     status=$?
-    [ "$status" -eq 2 ] || exit 4
-    HOOKS_STATE=2
+    case "$status" in
+      2) HOOKS_STATE=2 ;;
+      3) HOOKS_STATE=3 ;;
+      *) exit 4 ;;
+    esac
   fi
 
   SCRIPTS_STATE=0
@@ -257,21 +270,24 @@ if [ "$PROJECT_ID" != "." ]; then
     :
   else
     status=$?
-    [ "$status" -eq 2 ] || exit 4
-    SCRIPTS_STATE=2
+    case "$status" in
+      2) SCRIPTS_STATE=2 ;;
+      3) SCRIPTS_STATE=3 ;;
+      *) exit 4 ;;
+    esac
   fi
 
-  if [ "$HOOKS_STATE" -eq 2 ]; then
-    adopt_exact_copy "$FRAMEWORK_ROOT/.claude/hooks" "$PROJECT_ROOT/.claude/hooks" "hooks" || exit 4
-  else
-    ensure_shared_directory "$FRAMEWORK_ROOT/.claude/hooks" "$PROJECT_ROOT/.claude/hooks" "hooks" || exit 4
-  fi
+  case "$HOOKS_STATE" in
+    2) adopt_exact_copy "$FRAMEWORK_ROOT/.claude/hooks" "$PROJECT_ROOT/.claude/hooks" "hooks" || exit 4 ;;
+    3) : ;;
+    *) ensure_shared_directory "$FRAMEWORK_ROOT/.claude/hooks" "$PROJECT_ROOT/.claude/hooks" "hooks" || exit 4 ;;
+  esac
 
-  if [ "$SCRIPTS_STATE" -eq 2 ]; then
-    adopt_exact_copy "$FRAMEWORK_ROOT/.claude/scripts" "$PROJECT_ROOT/.claude/scripts" "scripts" || exit 4
-  else
-    ensure_shared_directory "$FRAMEWORK_ROOT/.claude/scripts" "$PROJECT_ROOT/.claude/scripts" "scripts" || exit 4
-  fi
+  case "$SCRIPTS_STATE" in
+    2) adopt_exact_copy "$FRAMEWORK_ROOT/.claude/scripts" "$PROJECT_ROOT/.claude/scripts" "scripts" || exit 4 ;;
+    3) : ;;
+    *) ensure_shared_directory "$FRAMEWORK_ROOT/.claude/scripts" "$PROJECT_ROOT/.claude/scripts" "scripts" || exit 4 ;;
+  esac
 
   # Keep generated links local to this checkout. Never add them to the project's
   # tracked .gitignore: they are machine-specific pointers to the framework.
