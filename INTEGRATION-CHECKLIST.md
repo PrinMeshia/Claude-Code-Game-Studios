@@ -78,6 +78,25 @@ It is not evidence that any item is already implemented.
 - [ ] Record exact commands, results and evidence references.
 - [ ] Roll out one low-risk workflow first; do not enable all capabilities at once.
 
+
+## Phase 7 — Source-control provider abstraction (GitHub / GitLab)
+
+- [ ] Keep local Git operations separate from forge API operations.
+- [ ] Define provider-neutral SCM capability contracts.
+- [ ] Define project-level provider selection without changing the root framework `project.yaml`.
+- [ ] Define secret-free provider instance configuration and secret references.
+- [ ] Support GitLab.com and GitLab Self-Managed through one GitLab adapter.
+- [ ] Support configurable GitLab base URLs, API v4 roots and relative URL paths.
+- [ ] Verify nested group/project paths and remote-to-project identity matching.
+- [ ] Inspect existing GitHub operations and map them to the normalized contract.
+- [ ] Probe authentication and permissions independently from Git transport.
+- [ ] Add distinct outcomes for auth, permission, unsupported capability, version mismatch, rate limit and instance/network errors.
+- [ ] Keep Git LFS readiness separate from forge API readiness.
+- [ ] Add GitHub and GitLab fixture tests, including a Self-Managed compatibility target.
+- [ ] Prove the selected project's provider is used instead of the framework repository's provider.
+- [ ] Keep all remote writes disabled until capability-specific approval gates pass.
+- [ ] Verify backward compatibility for existing GitHub-only projects.
+
 ## Release gate
 
 ERC/TCR is not operational until the architecture's acceptance criteria pass with
