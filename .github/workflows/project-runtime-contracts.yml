@@ -6,9 +6,19 @@ on:
       - feat/control-center-foundation
     paths:
       - ".claude/scripts/project-context.sh"
+      - ".claude/hooks/yaml-helper.sh"
       - ".claude/scripts/launch-project.sh"
       - ".claude/scripts/launch-project.ps1"
       - ".claude/scripts/launch-project.cmd"
+      - ".claude/scripts/tests/**"
+      - ".github/workflows/project-runtime-contracts.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".claude/scripts/project-context.sh"
+      - ".claude/scripts/launch-project.sh"
+      - ".claude/hooks/yaml-helper.sh"
       - ".claude/scripts/tests/**"
       - ".github/workflows/project-runtime-contracts.yml"
   workflow_dispatch:
@@ -38,6 +48,8 @@ jobs:
           python-version: "3.x"
       - name: Test project context resolver
         run: bash .claude/scripts/tests/project-context.test.sh
+      - name: Test YAML project context
+        run: bash .claude/scripts/tests/yaml-context.test.sh
       - name: Test direct project launcher
         run: bash .claude/scripts/tests/launch-project.test.sh
       - name: Test Windows entrypoints
