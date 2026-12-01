@@ -8,6 +8,9 @@ on:
       - ".claude/scripts/project-context.sh"
       - ".claude/hooks/yaml-helper.sh"
       - ".claude/scripts/launch-project.sh"
+      - ".claude/scripts/environment-readiness.py"
+      - ".claude/schemas/**"
+      - ".claude/scripts/tests/environment-readiness.test.sh"
       - ".claude/scripts/launch-project.ps1"
       - ".claude/scripts/launch-project.cmd"
       - ".claude/scripts/tests/**"
@@ -50,6 +53,8 @@ jobs:
         run: bash .claude/scripts/tests/project-context.test.sh
       - name: Test YAML project context
         run: bash .claude/scripts/tests/yaml-context.test.sh
+      - name: Test environment readiness contract
+        run: bash .claude/scripts/tests/environment-readiness.test.sh
       - name: Test direct project launcher
         run: bash .claude/scripts/tests/launch-project.test.sh
       - name: Test Windows entrypoints
