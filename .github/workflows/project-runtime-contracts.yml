@@ -64,6 +64,6 @@ jobs:
       - name: Test direct project launcher
         run: bash .claude/scripts/tests/launch-project.test.sh
       - name: Test Windows entrypoints
-        if: runner.os == "Windows"
+        if: runner.os == 'Windows'
         shell: pwsh
         run: .claude/scripts/tests/launch-project-windows.test.ps1
