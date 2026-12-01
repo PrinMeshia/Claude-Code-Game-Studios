@@ -1,5 +1,7 @@
 # Agent Roster
 
+> **Activation policy:** available agents are not an automatic committee. Assign one primary owner by default. Delegate only for distinct expertise or an independent deliverable that justifies extra context and token cost. Do not build a leadership chain for a contained task. See `.claude/docs/token-efficient-orchestration.md` for the delegation test, concise handoff contract, and parallelism rules.
+
 The following agents are available. Each has a dedicated definition file in
 `.claude/agents/`. Use the agent best suited to the task at hand. When a task
 spans multiple domains, the coordinating agent (usually `producer` or the

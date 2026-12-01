@@ -25,6 +25,10 @@ production/session-state/
 .claude/worktrees/
 
 
+# === Independent child project checkouts ===
+# Child repositories are independently versioned and are not framework source.
+/projects/covLab/
+
 # === Local sandboxes and scratch work ===
 examples/
 sandbox/

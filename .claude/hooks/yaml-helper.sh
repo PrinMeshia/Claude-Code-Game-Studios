@@ -442,10 +442,14 @@ PYEOF
 # sourceable everywhere and functional only at the root.
 #
 # PRECEDENCE IS LOAD-BEARING, in this order:
-#   1. cwd holds project.yaml         -> cwd
-#   2. cwd holds project.local.yaml   -> cwd
-#   3. CLAUDE_PROJECT_DIR has a base  -> that directory
-#   4. nothing found                  -> cwd (unchanged behaviour)
+#   1. CCGS_PROJECT_ROOT is set      -> that explicit project root
+#   2. cwd holds project.yaml        -> cwd
+#   3. cwd holds project.local.yaml  -> cwd
+#   4. CLAUDE_PROJECT_DIR has a base -> that directory
+#   5. nothing found                 -> cwd (unchanged behaviour)
+#
+# The explicit root is supplied by the CCGS launcher. If set but invalid, the
+# helper reports an error and does not fall back to another repository.
 #
 # AN UPWARD WALK WAS IMPLEMENTED AND REMOVED, and the reason is worth keeping.
 # The intent was a fallback needing no environment variable: climb until an
@@ -462,20 +466,27 @@ PYEOF
 # exactly what a project without project.yaml should do.
 #
 # CLAUDE_PROJECT_DIR is populated in both the hook environment and the
-# skill-bootstrap environment, so rule 3 covers every way this framework
-# actually invokes the helper.
+# skill-bootstrap environment, so rule 4 remains the compatibility fallback
+# when the launcher has not supplied CCGS_PROJECT_ROOT.
 #
-# 1 and 2 come FIRST deliberately. A project nested inside another one must read
-# ITSELF, and an ambient CLAUDE_PROJECT_DIR would otherwise point it at the
-# outer tree. Rule 2 covers the case that is easiest to lose: a directory with a
-# project.local.yaml and deliberately NO base must still raise the hard error
-# for a missing base. Without it, an upward walk finds an ancestor's
-# project.yaml and that error silently stops firing.
+# After the explicit launcher root, cwd-based rules deliberately precede
+# CLAUDE_PROJECT_DIR. A project nested inside another one must read ITSELF, and
+# an ambient CLAUDE_PROJECT_DIR could otherwise point it at the outer tree.
+# The project.local.yaml-only case must also keep raising the hard error for a
+# missing base instead of inheriting an ancestor's project.yaml.
 #
 # Sets a variable rather than echoing a path: a $( ) per lookup would add a
 # subshell to every one of validate_yaml_enum's 23 calls, and per-lookup cost of
 # that kind is what pushes a hook past its 10s timeout.
 _yaml_helper_set_root() {
+  if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+    _YH_ROOT="$CCGS_PROJECT_ROOT"
+    if [ ! -d "$_YH_ROOT" ]; then
+      echo "yaml-helper: CCGS_PROJECT_ROOT is not an accessible directory: $_YH_ROOT" >&2
+      return 1
+    fi
+    return 0
+  fi
   _YH_ROOT="."
   [ -f "$_YH_ROOT/project.yaml" ] && return 0
   [ -f "$_YH_ROOT/project.local.yaml" ] && return 0
@@ -1755,7 +1766,10 @@ PYEOF
 # named, the derived lines gate_level, engine_values, specialists, review_gate,
 # input_methods, perf_budgets, engine_row.
 resolve_config() {
-  _yaml_helper_set_root
+  if ! _yaml_helper_set_root; then
+    echo "ERROR: project configuration context is invalid; refusing to fall back to the framework root." >&2
+    return 0
+  fi
   local want=""
   if [ "${1:-}" = "--keys" ]; then want=",${2},"; shift 2; fi
   local system="${1:-}"
@@ -2302,12 +2316,13 @@ hook_warn() {
 # one through the Bash tool with a narrow grant. Every name added here widens
 # what a skill grant can reach, so only read-only lookups belong in that list.
 #
-# ROOT. Run from a subdirectory, the skill shell's cwd has no project.yaml and
-# $CLAUDE_PROJECT_DIR is the launch directory, not the repo root, so
-# rules 1-3 of _yaml_helper_set_root all miss. This file's own location is the
-# one anchor that cannot drift: hooks/ sits two levels below the root. It only
-# fills CLAUDE_PROJECT_DIR when that has no project.yaml, so rules 1-2 (cwd
-# first, for nested projects) keep their precedence.
+# ROOT. CCGS_PROJECT_ROOT, when set by the project launcher, is the
+# authoritative project root and takes precedence over cwd and
+# CLAUDE_PROJECT_DIR. An invalid explicit root is an error, never a reason to
+# fall back to the framework. When it is absent, preserve the legacy rules:
+# use the cwd when it contains project.yaml or project.local.yaml, then
+# CLAUDE_PROJECT_DIR when it contains project.yaml, then this helper's
+# framework-relative location for direct CLI calls.
 #
 # resolve_config, and a usage error, ALWAYS exit 0: a non-zero exit from an
 # injected command aborts the skill. The lookups exit with their function's
@@ -2317,7 +2332,13 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     resolve_config)
       shift
-      if [ -z "${CLAUDE_PROJECT_DIR:-}" ] || [ ! -f "$CLAUDE_PROJECT_DIR/project.yaml" ]; then
+      if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+        if [ ! -d "$CCGS_PROJECT_ROOT" ]; then
+          echo "yaml-helper.sh: CCGS_PROJECT_ROOT is not an accessible directory: $CCGS_PROJECT_ROOT" >&2
+          exit 0
+        fi
+        CLAUDE_PROJECT_DIR="$CCGS_PROJECT_ROOT"
+      elif [ -z "${CLAUDE_PROJECT_DIR:-}" ] || [ ! -f "$CLAUDE_PROJECT_DIR/project.yaml" ]; then
         _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
         [ -n "$_yh_self_root" ] && CLAUDE_PROJECT_DIR="$_yh_self_root"
       fi
@@ -2333,7 +2354,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
       # prints its 0 or 1: a caller that appends `; echo $?` to see it builds a
       # compound command that no grant approves.
       _yh_fn="$1"; shift
-      _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
+      if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+        _yh_self_root="$CCGS_PROJECT_ROOT"
+        if [ ! -d "$_yh_self_root" ]; then
+          echo "yaml-helper.sh: CCGS_PROJECT_ROOT is not an accessible directory: $_yh_self_root" >&2
+          exit 2
+        fi
+      else
+        _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
+      fi
       if [ -z "$_yh_self_root" ] || ! cd "$_yh_self_root"; then
         echo "yaml-helper.sh: cannot find the project root from $0" >&2
         exit 2
