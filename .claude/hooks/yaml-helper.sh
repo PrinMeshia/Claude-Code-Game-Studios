@@ -476,6 +476,14 @@ PYEOF
 # subshell to every one of validate_yaml_enum's 23 calls, and per-lookup cost of
 # that kind is what pushes a hook past its 10s timeout.
 _yaml_helper_set_root() {
+  if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+    _YH_ROOT="$CCGS_PROJECT_ROOT"
+    if [ ! -d "$_YH_ROOT" ]; then
+      echo "yaml-helper: CCGS_PROJECT_ROOT is not an accessible directory: $_YH_ROOT" >&2
+      return 1
+    fi
+    return 0
+  fi
   _YH_ROOT="."
   [ -f "$_YH_ROOT/project.yaml" ] && return 0
   [ -f "$_YH_ROOT/project.local.yaml" ] && return 0
@@ -1755,7 +1763,10 @@ PYEOF
 # named, the derived lines gate_level, engine_values, specialists, review_gate,
 # input_methods, perf_budgets, engine_row.
 resolve_config() {
-  _yaml_helper_set_root
+  if ! _yaml_helper_set_root; then
+    echo "ERROR: project configuration context is invalid; refusing to fall back to the framework root." >&2
+    return 0
+  fi
   local want=""
   if [ "${1:-}" = "--keys" ]; then want=",${2},"; shift 2; fi
   local system="${1:-}"
@@ -2317,7 +2328,13 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     resolve_config)
       shift
-      if [ -z "${CLAUDE_PROJECT_DIR:-}" ] || [ ! -f "$CLAUDE_PROJECT_DIR/project.yaml" ]; then
+      if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+        if [ ! -d "$CCGS_PROJECT_ROOT" ]; then
+          echo "yaml-helper.sh: CCGS_PROJECT_ROOT is not an accessible directory: $CCGS_PROJECT_ROOT" >&2
+          exit 0
+        fi
+        CLAUDE_PROJECT_DIR="$CCGS_PROJECT_ROOT"
+      elif [ -z "${CLAUDE_PROJECT_DIR:-}" ] || [ ! -f "$CLAUDE_PROJECT_DIR/project.yaml" ]; then
         _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
         [ -n "$_yh_self_root" ] && CLAUDE_PROJECT_DIR="$_yh_self_root"
       fi
@@ -2333,7 +2350,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
       # prints its 0 or 1: a caller that appends `; echo $?` to see it builds a
       # compound command that no grant approves.
       _yh_fn="$1"; shift
-      _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
+      if [ -n "${CCGS_PROJECT_ROOT:-}" ]; then
+        _yh_self_root="$CCGS_PROJECT_ROOT"
+        if [ ! -d "$_yh_self_root" ]; then
+          echo "yaml-helper.sh: CCGS_PROJECT_ROOT is not an accessible directory: $_yh_self_root" >&2
+          exit 2
+        fi
+      else
+        _yh_self_root=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
+      fi
       if [ -z "$_yh_self_root" ] || ! cd "$_yh_self_root"; then
         echo "yaml-helper.sh: cannot find the project root from $0" >&2
         exit 2
