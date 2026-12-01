@@ -3,6 +3,23 @@
 set -eu
 
 SOURCE_ROOT="$(cd "$(dirname "$0")/../../.." && pwd -P)"
+if [ -z "${CCGS_LAUNCH_TEST_AUTOCRLF:-}" ]; then
+  for setting in true false; do
+    printf '\n=== Launcher contract: core.autocrlf=%s ===\n' "$setting"
+    CCGS_LAUNCH_TEST_AUTOCRLF="$setting" bash "$SOURCE_ROOT/.claude/scripts/tests/launch-project.test.sh" || exit $?
+  done
+  exit 0
+fi
+
+TEST_PYTHON=""
+for candidate in python python3 py; do
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' >/dev/null 2>&1; then
+    TEST_PYTHON="$candidate"
+    break
+  fi
+done
+[ -n "$TEST_PYTHON" ] || { echo "FAIL: Python 3 is required by the launcher test." >&2; exit 1; }
+
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/ccgs-launch-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
@@ -25,6 +42,7 @@ project:
   id: occupied
 YAML
 git -C "$FRAMEWORK" init -q
+git -C "$FRAMEWORK" config core.autocrlf "$CCGS_LAUNCH_TEST_AUTOCRLF"
 git -C "$FRAMEWORK/projects/covLab" init -q
 git -C "$FRAMEWORK/projects/occupied" init -q
 cp "$SOURCE_ROOT/.claude/scripts/project-context.sh" "$FRAMEWORK/.claude/scripts/project-context.sh"
@@ -34,8 +52,22 @@ mkdir -p "$FRAMEWORK/projects/covLab/.claude"
 cp -a "$FRAMEWORK/.claude/hooks" "$FRAMEWORK/projects/covLab/.claude/hooks"
 cp -a "$FRAMEWORK/.claude/scripts" "$FRAMEWORK/projects/covLab/.claude/scripts"
 
-# Simulate a project that copied the runtime before the framework's latest
-# launcher update. The historical copy must still be safely adoptable.
+# Simulate a CRLF working-tree copy from a Windows checkout. The tracked
+# framework snapshot remains LF, so comparison must ignore only CRLF encoding.
+"$TEST_PYTHON" - "$FRAMEWORK/projects/covLab/.claude/scripts" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+for path in root.rglob("*"):
+    if not path.is_file():
+        continue
+    data = path.read_bytes()
+    if b"\0" in data:
+        continue
+    path.write_bytes(data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+PY
+
+# Simulate a project that copied the runtime before the framework's latest# launcher update. The historical copy must still be safely adoptable.
 git -C "$FRAMEWORK" config user.name "CCGS Tests"
 git -C "$FRAMEWORK" config user.email "ccgs-tests@example.invalid"
 git -C "$FRAMEWORK" add .claude project.yaml
@@ -95,7 +127,7 @@ BACKUP_DIR="$(git -C "$FRAMEWORK/projects/covLab" rev-parse --absolute-git-dir)/
 [ -d "$BACKUP_DIR" ] || fail "exact duplicate backups were not preserved in Git metadata"
 [ -f "$BACKUP_DIR"/hooks-*/shared-hook.sh ] || fail "original hooks copy was not backed up"
 [ -f "$BACKUP_DIR"/scripts-*/launch-project.sh ] || fail "original scripts copy was not backed up"
-pass "byte-identical project copies are adopted with recoverable backups"
+pass "historical CRLF project copies are adopted with recoverable backups"
 
 # A second and third launch must reuse the installed links without creating
 # additional backups or duplicate Git excludes.
@@ -156,4 +188,31 @@ pass "worktree-isolated agent frontmatter blocks launch"
 grep -F "cwd=$EXPECTED_FRAMEWORK" "$CCGS_TEST_LOG" >/dev/null || fail "legacy mode did not keep framework root as cwd"
 pass "legacy single-project launch remains available"
 
-printf '\nAll launcher contract tests passed.\n'
+# Exercise actual NTFS junction recognition on Windows independently of
+# whether Git Bash is allowed to create symbolic links.
+if command -v cmd.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+  JUNCTION_PROJECT="$FRAMEWORK/projects/junction"
+  mkdir -p "$JUNCTION_PROJECT/.claude"
+  cat > "$JUNCTION_PROJECT/project.yaml" <<'YAML'
+project:
+  id: junction
+YAML
+  git -C "$JUNCTION_PROJECT" init -q
+  for label in hooks scripts; do
+    target_win="$(cygpath -aw "$JUNCTION_PROJECT/.claude/$label")"
+    source_win="$(cygpath -aw "$FRAMEWORK/.claude/$label")"
+    if ! cmd.exe //c mklink //J "$target_win" "$source_win" >/dev/null 2>&1; then
+      fail "could not create Windows junction fixture for $label"
+    fi
+  done
+  (cd "$FRAMEWORK" && bash .claude/scripts/launch-project.sh junction) || fail "launcher should accept existing NTFS junctions"
+  JUNCTION_GIT_DIR="$(git -C "$JUNCTION_PROJECT" rev-parse --absolute-git-dir)"
+  [ ! -d "$JUNCTION_GIT_DIR/ccgs-runtime-backups" ] || fail "existing junctions were incorrectly backed up"
+  (cd "$FRAMEWORK" && bash .claude/scripts/launch-project.sh junction) || fail "second launch through existing NTFS junctions should succeed"
+  [ ! -d "$JUNCTION_GIT_DIR/ccgs-runtime-backups" ] || fail "repeated junction launch created backups"
+  pass "existing NTFS junctions are recognized without adoption or backups"
+else
+  printf 'SKIP: NTFS junction fixture is Windows-only\n'
+fi
+
+printf '\nAll launcher contract tests passed (core.autocrlf=%s).\n' "$CCGS_LAUNCH_TEST_AUTOCRLF"
