@@ -67,7 +67,8 @@ for path in root.rglob("*"):
     path.write_bytes(data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 PY
 
-# Simulate a project that copied the runtime before the framework's latest# launcher update. The historical copy must still be safely adoptable.
+# Simulate a project that copied the runtime before the framework's latest
+# launcher update. The historical copy must still be safely adoptable.
 git -C "$FRAMEWORK" config user.name "CCGS Tests"
 git -C "$FRAMEWORK" config user.email "ccgs-tests@example.invalid"
 git -C "$FRAMEWORK" add .claude project.yaml
