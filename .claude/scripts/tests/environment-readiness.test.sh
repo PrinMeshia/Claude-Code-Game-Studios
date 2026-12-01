@@ -71,6 +71,7 @@ run_erc() {
 assert_report() {
   "$PYTHON" - "$REPORT" "$1" "$2" "$3" <<'PY'
 import json
+import os
 import sys
 
 path, expected_status, expected_id, expected_state = sys.argv[1:]
@@ -83,9 +84,11 @@ assert report["approvals_required"] == []
 assert report["mission_id"] == "erc-contract-test"
 assert report["project"]["state"] == "PRESENT"
 assert report["scope"]["project_id"] == "demo"
-assert report["scope"]["project_root"].endswith("projects/demo")
+assert os.path.basename(report["scope"]["project_root"]) == "demo"
+assert os.path.basename(os.path.dirname(report["scope"]["project_root"])) == "projects"
 assert report["project"]["git"]["state"] == "PRESENT"
-assert report["project"]["git"]["root"].endswith("projects/demo")
+assert os.path.basename(report["project"]["git"]["root"]) == "demo"
+assert os.path.basename(os.path.dirname(report["project"]["git"]["root"])) == "projects"
 assert report["project"]["engine"] == {"name": "unreal", "version": "5.8"}
 assert report["requirements"][0]["id"] == expected_id
 assert report["requirements"][0]["state"] == expected_state
