@@ -54,7 +54,7 @@ _ccgs_context_read_project_id() {
 
 _ccgs_context_id_matches() {
   [ "$1" = "$2" ] && return 0
-  case "\${OSTYPE:-}" in
+  case "${OSTYPE:-}" in
     msys*|cygwin*|win32*)
       [ "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" = \\
         "$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')" ]
