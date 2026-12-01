@@ -263,6 +263,27 @@ def _yaml_value(bash, helper, project_root, key, env):
     return value or None
 
 
+def _resolve_bash():
+    """Find Bash; on Windows, reject WSL Bash and require a Git-Bash/MSYS runtime."""
+    if platform.system() != "Windows":
+        return shutil.which("bash")
+    candidates = []
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        if not directory:
+            continue
+        for filename in ("bash.exe", "bash"):
+            candidate = os.path.join(directory, filename)
+            if os.path.isfile(candidate) and candidate not in candidates:
+                candidates.append(candidate)
+    for candidate in candidates:
+        probe = _run_read_only([candidate, "-c", "uname -s"])
+        if probe is not None and probe.returncode == 0:
+            system_name = (probe.stdout or "").strip().upper()
+            if system_name.startswith(("MINGW", "MSYS", "CYGWIN")):
+                return candidate
+    return None
+
+
 def collect_project(selector):
     project = {
         "state": "UNAVAILABLE",
@@ -272,15 +293,20 @@ def collect_project(selector):
         "git": {"state": "NOT_CHECKED"},
         "engine": {"name": None, "version": None},
     }
-    bash = shutil.which("bash")
+    bash = _resolve_bash()
     if not bash:
-        project["detail"] = "BASH_NOT_FOUND"
+        project["detail"] = "GIT_BASH_NOT_FOUND" if platform.system() == "Windows" else "BASH_NOT_FOUND"
+        return project
+    if platform.system() == "Windows" and not shutil.which("cygpath"):
+        project["detail"] = "CYGPATH_NOT_FOUND"
         return project
     if not os.path.isfile(CONTEXT_HELPER):
         project["detail"] = "CONTEXT_HELPER_MISSING"
         return project
     argv = [bash, _bash_path(CONTEXT_HELPER)]
     if selector:
+        if platform.system() == "Windows" and re.match(r"^[A-Za-z]:[\\/]", selector):
+            selector = _bash_path(selector)
         argv.append(selector)
     context = _run_read_only(argv)
     if context is None or context.returncode != 0:
