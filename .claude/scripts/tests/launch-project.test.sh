@@ -134,6 +134,28 @@ grep -F '"deny"' "$CCGS_TEST_LOG" >/dev/null || fail "framework permission deny 
 if grep -F '"defaultMode"' "$CCGS_TEST_LOG" >/dev/null; then fail "framework default permission mode must not override project settings"; fi
 [ -d "$FRAMEWORK/projects/covLab/.claude/hooks" ] || fail "project hooks link is missing"
 [ -d "$FRAMEWORK/projects/covLab/.claude/scripts" ] || fail "project scripts link is missing"
+if command -v cmd.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+  for label in hooks scripts; do
+    target_win="$(cygpath -aw "$FRAMEWORK/projects/covLab/.claude/$label")"
+    source_win="$(cygpath -aw "$FRAMEWORK/.claude/$label")"
+    if ! "$TEST_PYTHON" - "$target_win" "$source_win" <<'PY'
+import os
+import sys
+left, right = sys.argv[1:3]
+try:
+    same = os.path.samefile(left, right)
+except (OSError, ValueError):
+    same = False
+if not same:
+    same = os.path.normcase(os.path.realpath(os.path.abspath(left))) == os.path.normcase(os.path.realpath(os.path.abspath(right)))
+raise SystemExit(0 if same else 1)
+PY
+    then
+      fail "Windows runtime $label path does not resolve to the shared framework directory"
+    fi
+  done
+  pass "Windows shared runtime paths resolve to their framework directories"
+fi
 git -C "$FRAMEWORK/projects/covLab" check-ignore -q .claude/hooks || fail "hooks link is not ignored by local Git excludes"
 git -C "$FRAMEWORK/projects/covLab" check-ignore -q .claude/scripts || fail "scripts link is not ignored by local Git excludes"
 STATUS="$(git -C "$FRAMEWORK/projects/covLab" status --short)"
