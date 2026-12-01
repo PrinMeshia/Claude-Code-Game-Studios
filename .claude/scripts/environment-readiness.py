@@ -195,7 +195,7 @@ def _read_os_release():
                         values[key] = value.strip().strip('"').strip("'")
             name = values.get("PRETTY_NAME") or values.get("NAME", "")
             version = values.get("VERSION_ID", "")
-    except (OSError, AttributeError, OSError):
+    except (OSError, AttributeError):
         pass
     return {"name": name or None, "version": version or None}
 
@@ -217,6 +217,16 @@ def collect_host():
         "package_managers_detected": package_managers,
         "python_version": platform.python_version(),
     }
+
+
+def _native_path(path):
+    """Convert a Git-Bash/MSYS path to a native path for Python/Git on Windows."""
+    cygpath = shutil.which("cygpath")
+    if cygpath:
+        converted = _run_read_only([cygpath, "-aw", path])
+        if converted is not None and converted.returncode == 0 and converted.stdout.strip():
+            return os.path.realpath(converted.stdout.strip())
+    return os.path.realpath(path)
 
 
 def _parse_context_output(output):
@@ -269,8 +279,8 @@ def collect_project(selector):
         project["detail"] = "PROJECT_CONTEXT_INVALID_OUTPUT"
         return project
     try:
-        resolved_framework = os.path.realpath(values["framework_root"])
-        resolved_project = os.path.realpath(values["project_root"])
+        resolved_framework = _native_path(values["framework_root"])
+        resolved_project = _native_path(values["project_root"])
         if not os.path.samefile(resolved_framework, FRAMEWORK_ROOT):
             project["detail"] = "FRAMEWORK_ROOT_MISMATCH"
             project["state"] = "INCOMPATIBLE"
@@ -296,7 +306,7 @@ def collect_project(selector):
         project["state"] = "ABSENT"
         project["detail"] = "GIT_REPOSITORY_NOT_FOUND"
         return project
-    git_root_path = os.path.realpath(git_root.stdout.strip())
+    git_root_path = _native_path(git_root.stdout.strip())
     try:
         is_project_root = os.path.samefile(git_root_path, resolved_project)
     except (OSError, ValueError):
@@ -311,7 +321,7 @@ def collect_project(selector):
         project["detail"] = "PROJECT_NOT_GIT_ROOT"
         return project
 
-    branch_result = _run_read_only([git, "-C", resolved_project, "branch", "--show-current"])
+    branch_result = _run_read_only([git, "-C", resolved_project, "rev-parse", "--abbrev-ref", "HEAD"])
     status_result = _run_read_only(
         [git, "-C", resolved_project, "status", "--porcelain", "--untracked-files=normal"]
     )
@@ -333,12 +343,15 @@ def collect_project(selector):
 
     if os.path.isfile(YAML_HELPER):
         helper_env = os.environ.copy()
-        helper_env["CCGS_FRAMEWORK_ROOT"] = FRAMEWORK_ROOT
-        helper_env["CCGS_PROJECT_ROOT"] = resolved_project
+        # Keep the original Bash-visible paths in the environment. Git Bash
+        # and native Python use different path syntaxes on Windows.
+        helper_env["CCGS_FRAMEWORK_ROOT"] = values["framework_root"]
+        helper_env["CCGS_PROJECT_ROOT"] = values["project_root"]
         helper_env["CCGS_PROJECT_ID"] = values["project_id"]
+        project_yaml_root = values["project_root"]
         project["engine"] = {
-            "name": _yaml_value(bash, YAML_HELPER, resolved_project, "engine.name", helper_env),
-            "version": _yaml_value(bash, YAML_HELPER, resolved_project, "engine.version", helper_env),
+            "name": _yaml_value(bash, YAML_HELPER, project_yaml_root, "engine.name", helper_env),
+            "version": _yaml_value(bash, YAML_HELPER, project_yaml_root, "engine.version", helper_env),
         }
     project["state"] = "PRESENT"
     return project
