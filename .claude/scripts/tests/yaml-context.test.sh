@@ -4,7 +4,7 @@ set -eu
 
 SOURCE_ROOT="$(cd "$(dirname "$0")/../../.." && pwd -P)"
 HELPER="$SOURCE_ROOT/.claude/hooks/yaml-helper.sh"
-TMP="$(mktemp -d "\${TMPDIR:-/tmp}/ccgs-yaml-context-test.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ccgs-yaml-context-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
