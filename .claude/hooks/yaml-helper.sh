@@ -442,10 +442,14 @@ PYEOF
 # sourceable everywhere and functional only at the root.
 #
 # PRECEDENCE IS LOAD-BEARING, in this order:
-#   1. cwd holds project.yaml         -> cwd
-#   2. cwd holds project.local.yaml   -> cwd
-#   3. CLAUDE_PROJECT_DIR has a base  -> that directory
-#   4. nothing found                  -> cwd (unchanged behaviour)
+#   1. CCGS_PROJECT_ROOT is set      -> that explicit project root
+#   2. cwd holds project.yaml        -> cwd
+#   3. cwd holds project.local.yaml  -> cwd
+#   4. CLAUDE_PROJECT_DIR has a base -> that directory
+#   5. nothing found                 -> cwd (unchanged behaviour)
+#
+# The explicit root is supplied by the CCGS launcher. If set but invalid, the
+# helper reports an error and does not fall back to another repository.
 #
 # AN UPWARD WALK WAS IMPLEMENTED AND REMOVED, and the reason is worth keeping.
 # The intent was a fallback needing no environment variable: climb until an
@@ -462,15 +466,14 @@ PYEOF
 # exactly what a project without project.yaml should do.
 #
 # CLAUDE_PROJECT_DIR is populated in both the hook environment and the
-# skill-bootstrap environment, so rule 3 covers every way this framework
-# actually invokes the helper.
+# skill-bootstrap environment, so rule 4 remains the compatibility fallback
+# when the launcher has not supplied CCGS_PROJECT_ROOT.
 #
-# 1 and 2 come FIRST deliberately. A project nested inside another one must read
-# ITSELF, and an ambient CLAUDE_PROJECT_DIR would otherwise point it at the
-# outer tree. Rule 2 covers the case that is easiest to lose: a directory with a
-# project.local.yaml and deliberately NO base must still raise the hard error
-# for a missing base. Without it, an upward walk finds an ancestor's
-# project.yaml and that error silently stops firing.
+# After the explicit launcher root, cwd-based rules deliberately precede
+# CLAUDE_PROJECT_DIR. A project nested inside another one must read ITSELF, and
+# an ambient CLAUDE_PROJECT_DIR could otherwise point it at the outer tree.
+# The project.local.yaml-only case must also keep raising the hard error for a
+# missing base instead of inheriting an ancestor's project.yaml.
 #
 # Sets a variable rather than echoing a path: a $( ) per lookup would add a
 # subshell to every one of validate_yaml_enum's 23 calls, and per-lookup cost of
