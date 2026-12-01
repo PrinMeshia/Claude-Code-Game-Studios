@@ -2313,12 +2313,13 @@ hook_warn() {
 # one through the Bash tool with a narrow grant. Every name added here widens
 # what a skill grant can reach, so only read-only lookups belong in that list.
 #
-# ROOT. Run from a subdirectory, the skill shell's cwd has no project.yaml and
-# $CLAUDE_PROJECT_DIR is the launch directory, not the repo root, so
-# rules 1-3 of _yaml_helper_set_root all miss. This file's own location is the
-# one anchor that cannot drift: hooks/ sits two levels below the root. It only
-# fills CLAUDE_PROJECT_DIR when that has no project.yaml, so rules 1-2 (cwd
-# first, for nested projects) keep their precedence.
+# ROOT. CCGS_PROJECT_ROOT, when set by the project launcher, is the
+# authoritative project root and takes precedence over cwd and
+# CLAUDE_PROJECT_DIR. An invalid explicit root is an error, never a reason to
+# fall back to the framework. When it is absent, preserve the legacy rules:
+# use the cwd when it contains project.yaml or project.local.yaml, then
+# CLAUDE_PROJECT_DIR when it contains project.yaml, then this helper's
+# framework-relative location for direct CLI calls.
 #
 # resolve_config, and a usage error, ALWAYS exit 0: a non-zero exit from an
 # injected command aborts the skill. The lookups exit with their function's
