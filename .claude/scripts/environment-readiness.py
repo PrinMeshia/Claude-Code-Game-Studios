@@ -202,9 +202,11 @@ def _read_os_release():
 
 def collect_host():
     system = platform.system() or "Unknown"
-    shell_value = os.environ.get("COMSPEC") if system == "Windows" else os.environ.get("SHELL")
+    shell_value = os.environ.get("SHELL")
     if not shell_value and os.environ.get("BASH_VERSION"):
         shell_value = "bash"
+    if not shell_value and system == "Windows":
+        shell_value = "powershell" if os.environ.get("PSModulePath") else os.environ.get("COMSPEC")
     shell = os.path.basename(shell_value) if shell_value else None
     distribution = _read_os_release() if system == "Linux" else {"name": None, "version": None}
     package_managers = [name for name in PACKAGE_MANAGERS if shutil.which(name)]
@@ -227,6 +229,16 @@ def _native_path(path):
         if converted is not None and converted.returncode == 0 and converted.stdout.strip():
             return os.path.realpath(converted.stdout.strip())
     return os.path.realpath(path)
+
+
+def _bash_path(path):
+    """Convert a native path to a Git-Bash/MSYS path when cygpath is available."""
+    cygpath = shutil.which("cygpath")
+    if cygpath:
+        converted = _run_read_only([cygpath, "-au", path])
+        if converted is not None and converted.returncode == 0 and converted.stdout.strip():
+            return converted.stdout.strip()
+    return path
 
 
 def _parse_context_output(output):
@@ -267,7 +279,7 @@ def collect_project(selector):
     if not os.path.isfile(CONTEXT_HELPER):
         project["detail"] = "CONTEXT_HELPER_MISSING"
         return project
-    argv = [bash, CONTEXT_HELPER]
+    argv = [bash, _bash_path(CONTEXT_HELPER)]
     if selector:
         argv.append(selector)
     context = _run_read_only(argv)
@@ -350,8 +362,8 @@ def collect_project(selector):
         helper_env["CCGS_PROJECT_ID"] = values["project_id"]
         project_yaml_root = values["project_root"]
         project["engine"] = {
-            "name": _yaml_value(bash, YAML_HELPER, project_yaml_root, "engine.name", helper_env),
-            "version": _yaml_value(bash, YAML_HELPER, project_yaml_root, "engine.version", helper_env),
+            "name": _yaml_value(bash, _bash_path(YAML_HELPER), project_yaml_root, "engine.name", helper_env),
+            "version": _yaml_value(bash, _bash_path(YAML_HELPER), project_yaml_root, "engine.version", helper_env),
         }
     project["state"] = "PRESENT"
     return project
