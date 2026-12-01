@@ -129,6 +129,31 @@ python .claude/scripts/environment-readiness.py \
   --requirements <path-to-mission-requirements.json> [--project <project-id-or-path>]
 ~~~
 
+~~~json
+{
+  "schema_version": 1,
+  "mission_id": "covlab-preflight",
+  "project": {
+    "selector": "covLab"
+  },
+  "requirements": [
+    {
+      "id": "git",
+      "kind": "executable",
+      "name": "git",
+      "mandatory": true,
+      "min_version": "1.0"
+    },
+    {
+      "id": "asset-generation",
+      "kind": "provider_capability",
+      "capability_id": "asset.generate_3d",
+      "mandatory": false
+    }
+  ]
+}
+~~~
+
 The optional CLI **--project** selector takes precedence over **project.selector** in the
 mission contract. When neither is supplied, the existing **project-context.sh**
 selection rules apply; an ambiguous or invalid selection blocks the report. The
