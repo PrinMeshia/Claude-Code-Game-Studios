@@ -108,6 +108,19 @@ assert_report READY requirement-1 PRESENT
 pass "project identity, Git state and engine metadata resolve through existing CCGS helpers"
 pass "mandatory executable version requirement produces READY"
 
+# Child processes receive only an explicit non-secret environment allowlist.
+"$PYTHON" - "$CHECKER" <<'PY'
+import os
+import runpy
+import sys
+os.environ["ERC_PRIVATE_SENTINEL"] = "must-not-propagate"
+module = runpy.run_path(sys.argv[1])
+child_env = module["_safe_environment"]()
+assert "ERC_PRIVATE_SENTINEL" not in child_env
+assert "PATH" in child_env
+PY
+pass "probe subprocess environment excludes arbitrary secret-bearing variables"
+
 # An absent optional executable degrades availability without blocking the mission.
 write_mission executable false ccgs-erc-command-that-does-not-exist "" "" "" demo
 run_erc || fail "an absent optional executable should not block"
