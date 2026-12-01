@@ -16,8 +16,14 @@ cat > "$FRAMEWORK/.claude/settings.json" <<'JSON'
 {"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo test"}]}]},"permissions":{"defaultMode":"default","deny":["Bash(rm -rf *)"]}}
 JSON
 : > "$FRAMEWORK/project.yaml"
-: > "$FRAMEWORK/projects/covLab/project.yaml"
-: > "$FRAMEWORK/projects/occupied/project.yaml"
+cat > "$FRAMEWORK/projects/covLab/project.yaml" <<'YAML'
+project:
+  id: covLab
+YAML
+cat > "$FRAMEWORK/projects/occupied/project.yaml" <<'YAML'
+project:
+  id: occupied
+YAML
 git -C "$FRAMEWORK" init -q
 git -C "$FRAMEWORK/projects/covLab" init -q
 git -C "$FRAMEWORK/projects/occupied" init -q
@@ -90,6 +96,24 @@ BACKUP_DIR="$(git -C "$FRAMEWORK/projects/covLab" rev-parse --absolute-git-dir)/
 [ -f "$BACKUP_DIR"/hooks-*/shared-hook.sh ] || fail "original hooks copy was not backed up"
 [ -f "$BACKUP_DIR"/scripts-*/launch-project.sh ] || fail "original scripts copy was not backed up"
 pass "byte-identical project copies are adopted with recoverable backups"
+
+# A second and third launch must reuse the installed links without creating
+# additional backups or duplicate Git excludes.
+BACKUP_COUNT_BEFORE="$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d '[:space:]')"
+EXCLUDE_FILE="$BACKUP_DIR/../info/exclude"
+HOOK_EXCLUDE_COUNT_BEFORE="$(grep -F -x -c '/.claude/hooks' "$EXCLUDE_FILE" || true)"
+SCRIPT_EXCLUDE_COUNT_BEFORE="$(grep -F -x -c '/.claude/scripts' "$EXCLUDE_FILE" || true)"
+for iteration in 2 3; do
+  (
+    cd "$FRAMEWORK"
+    bash .claude/scripts/launch-project.sh covLab
+  ) || fail "launcher run $iteration should remain successful"
+done
+BACKUP_COUNT_AFTER="$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d '[:space:]')"
+[ "$BACKUP_COUNT_AFTER" = "$BACKUP_COUNT_BEFORE" ] || fail "repeated launches created additional backups"
+[ "$(grep -F -x -c '/.claude/hooks' "$EXCLUDE_FILE" || true)" = "$HOOK_EXCLUDE_COUNT_BEFORE" ] || fail "hooks exclude was duplicated"
+[ "$(grep -F -x -c '/.claude/scripts' "$EXCLUDE_FILE" || true)" = "$SCRIPT_EXCLUDE_COUNT_BEFORE" ] || fail "scripts exclude was duplicated"
+pass "three consecutive launches are idempotent"
 
 if (
   cd "$FRAMEWORK"
