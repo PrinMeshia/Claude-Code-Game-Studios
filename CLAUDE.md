@@ -89,6 +89,9 @@ elsewhere in the repo, so they are restated here rather than lost:
 - **`production/session-state/active.md` is the session checkpoint.** The file is
   the memory, not the conversation. Read it first after any compaction, crash, or
   `/clear`.
-- **Helpers in `.claude/scripts/` emit observations, never verdicts.** A script
-  that scores or judges will eventually contradict a mode or override it cannot
-  see. (Cited by `artifact-check.sh` and `adr-dep-graph.sh`.)
+- **Helpers in `.claude/scripts/` emit observations, never verdicts.** The narrow exception is
+  `.claude/scripts/environment-readiness.py`: it calculates only the mechanical
+  readiness status defined by the versioned mission contract from recorded probe
+  observations. It makes no qualitative judgment and cannot override project
+  policy. (The observation-only rule is also cited by `artifact-check.sh` and
+  `adr-dep-graph.sh`.)
