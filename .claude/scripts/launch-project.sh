@@ -105,10 +105,24 @@ if [ "$PROJECT_ID" != "." ]; then
     "$PYTHON" - "$left" "$right" <<'PY'
 import os
 import sys
+
+left, right = sys.argv[1:3]
 try:
-    same = os.path.samefile(sys.argv[1], sys.argv[2])
+    same = os.path.samefile(left, right)
 except (OSError, ValueError):
     same = False
+
+# Some Git-for-Windows/Python combinations do not report directory junction
+# identity consistently through samefile(). realpath() resolves Windows
+# junctions on supported Python versions; compare normalized final paths too.
+if not same:
+    try:
+        left_real = os.path.normcase(os.path.realpath(os.path.abspath(left)))
+        right_real = os.path.normcase(os.path.realpath(os.path.abspath(right)))
+        same = left_real == right_real
+    except (OSError, ValueError):
+        same = False
+
 raise SystemExit(0 if same else 1)
 PY
   }
@@ -218,19 +232,23 @@ ensure_shared_directory() {
   local source_dir="$1" target_dir="$2" label="$3" target_parent
   target_parent="$(dirname "$target_dir")"
   mkdir -p "$target_parent"
-  if ln -s "$source_dir" "$target_dir" 2>/dev/null; then
-    return 0
-  fi
 
-  # Git Bash on Windows may not be allowed to create symbolic links. A directory
-  # junction is sufficient here and does not require Developer Mode/admin rights.
+  # Prefer a native NTFS junction on Git Bash: it is consistently represented
+  # as a directory reparse point and does not require symlink privileges.
+  # This also makes subsequent samefile/realpath checks deterministic.
   if command -v cmd.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
     local target_win source_win
-    target_win="$(cygpath -w "$target_dir")"
-    source_win="$(cygpath -w "$source_dir")"
+    target_win="$(cygpath -aw "$target_dir")"
+    source_win="$(cygpath -aw "$source_dir")"
     if cmd.exe //c mklink //J "$target_win" "$source_win" >/dev/null 2>&1; then
       return 0
     fi
+  fi
+
+  # On Unix-like systems, or when junction creation is unavailable, use a
+  # directory symlink.
+  if ln -s "$source_dir" "$target_dir" 2>/dev/null; then
+    return 0
   fi
 
   echo "launch-project: could not create shared $label link at $target_dir" >&2
