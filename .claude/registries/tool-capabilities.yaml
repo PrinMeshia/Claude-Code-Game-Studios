@@ -17,6 +17,155 @@ permission_classes:
   - DESTRUCTIVE
 
 capabilities:
+  - id: scm.repository.inspect
+    version: 1
+    description: Inspect the selected remote repository identity and metadata.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - selected_project_identity_verified
+      - provider_instance_verified
+    enabled: false
+
+  - id: scm.branches.list
+    version: 1
+    description: List branches from the selected remote repository.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - selected_project_identity_verified
+    enabled: false
+
+  - id: scm.merge_requests.list
+    version: 1
+    description: List pull requests or merge requests from the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - selected_project_identity_verified
+    enabled: false
+
+  - id: scm.merge_requests.create
+    version: 1
+    description: Create a pull request or merge request in the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+    validation:
+      - selected_project_identity_verified
+      - source_and_target_branches_verified
+      - approval_record_present
+    enabled: false
+
+  - id: scm.merge_requests.review
+    version: 1
+    description: Submit a review or review comment on a pull request or merge request.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+    validation:
+      - selected_project_identity_verified
+      - review_target_verified
+      - approval_record_present
+    enabled: false
+
+  - id: scm.merge_requests.merge
+    version: 1
+    description: Merge a pull request or merge request in the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [EXTERNAL_WRITE, DESTRUCTIVE]
+    human_approval:
+      required_for_first_use: true
+    validation:
+      - selected_project_identity_verified
+      - mergeability_verified
+      - approval_record_present
+    enabled: false
+
+  - id: scm.issues.list
+    version: 1
+    description: List issues from the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - selected_project_identity_verified
+    enabled: false
+
+  - id: scm.issues.create
+    version: 1
+    description: Create an issue in the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+    validation:
+      - selected_project_identity_verified
+      - approval_record_present
+    enabled: false
+
+  - id: scm.pipelines.inspect
+    version: 1
+    description: Inspect CI pipeline and job status in the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [READ_ONLY]
+    human_approval:
+      required_for_first_use: false
+    validation:
+      - selected_project_identity_verified
+    enabled: false
+
+  - id: scm.pipelines.retry
+    version: 1
+    description: Retry a pipeline or job in the selected forge.
+    inputs:
+      mime_types: [application/json]
+    outputs:
+      mime_types: [application/json]
+    permission_classes: [EXTERNAL_WRITE]
+    human_approval:
+      required_for_first_use: true
+    validation:
+      - selected_project_identity_verified
+      - approval_record_present
+    enabled: false
+
   - id: image.generate
     version: 1
     description: Generate a raster image from a text or structured prompt.
