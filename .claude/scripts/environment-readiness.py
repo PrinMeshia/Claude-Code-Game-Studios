@@ -254,7 +254,7 @@ def _parse_context_output(output):
 
 def _yaml_value(bash, helper, project_root, key, env):
     result = _run_read_only(
-        [bash, helper, "get_yaml_key", os.path.join(project_root, "project.yaml"), key],
+        [bash, helper, "get_yaml_key", project_root.rstrip("/\\") + "/project.yaml", key],
         env=env,
     )
     if result is None or result.returncode != 0:
