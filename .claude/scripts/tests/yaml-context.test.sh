@@ -60,7 +60,7 @@ printf '%s\n' "$OUT" | grep -F "engine: Unreal" >/dev/null || fail "resolve_conf
 pass "resolve_config reports the selected project's engine"
 
 OUT="$(cd "$TMP/framework/docs" && CCGS_PROJECT_ROOT="$TMP/missing" bash "$TMP/framework/.claude/hooks/yaml-helper.sh" resolve_config 2>&1)" || fail "invalid resolve_config context should preserve hook-safe exit code"
-printf '%s\n' "$OUT" | grep -F "project configuration context is invalid" >/dev/null || fail "invalid resolve_config context was not reported"
+printf '%s\n' "$OUT" | grep -F "CCGS_PROJECT_ROOT is not an accessible directory" >/dev/null || fail "invalid resolve_config context was not reported"
 if printf '%s\n' "$OUT" | grep -F "engine: Godot" >/dev/null; then
   fail "invalid project context fell back to the framework engine"
 fi
