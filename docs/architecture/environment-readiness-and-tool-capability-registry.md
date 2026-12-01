@@ -114,6 +114,75 @@ approvals_required: []
 
 Never store tokens, API keys, passwords, cookies or secret-bearing environment values in reports or logs.
 
+### 3.6 ERC v1 — implemented contract
+
+The first implementation is deliberately read-only and limited to mission requirements
+that can be verified without a provider adapter.
+
+A mission contract is JSON and is validated by
+**.claude/schemas/erc-mission-requirements.schema.json**. The executable entry point is:
+
+~~~bash
+python .claude/scripts/environment-readiness.py \
+  --requirements <path-to-mission-requirements.json> [--project <project-id-or-path>]
+~~~
+
+The optional CLI **--project** selector takes precedence over **project.selector** in the
+mission contract. When neither is supplied, the existing **project-context.sh**
+selection rules apply; an ambiguous or invalid selection blocks the report. The
+resolver's framework root must match the framework containing the ERC script.
+
+Supported requirement kinds:
+
+- **executable**: the contract supplies an executable *basename*, never a path or
+  shell command. ERC resolves it through **PATH** and runs only the fixed
+  [executable, "--version"] argument vector, without a shell, with a five-second
+  timeout. Raw stdout/stderr is not retained in the report. A numeric version is
+  compared component-by-component against **min_version** and
+  **recommended_version**.
+- **provider_capability**: records the capability ID but returns **NOT_CHECKED**.
+  ERC v1 has no verified MCP/provider discovery adapter. It does not infer a
+  provider, test credentials, connect to a service or invoke a provider.
+
+The host snapshot records OS, release, Linux distribution when available,
+architecture, shell, Python version and detected package-manager executable names.
+Package managers are detected through PATH only; no package-manager command is
+run. The project snapshot reuses **project-context.sh** and **yaml-helper.sh**, verifies
+that the selected project is its own Git root, and records the branch, HEAD commit,
+worktree cleanliness and configured engine name/version when available.
+
+Overall status is calculated mechanically in this order:
+
+1. **BLOCKED** when project identity/Git verification fails or any mandatory
+   requirement is not **PRESENT**.
+2. **DEGRADED** when mandatory requirements meet their minimum versions but miss
+   a declared recommended version.
+3. **PARTIAL** when only optional requirements are absent, unavailable, below
+   recommendation or **NOT_CHECKED**.
+4. **READY** when project verification succeeds and every declared requirement
+   is satisfied.
+
+**VERSION_MISMATCH** means the executable version is below **min_version**;
+**UNAVAILABLE** means the executable exists but the fixed version probe failed,
+timed out or yielded no parseable numeric version; **ABSENT** means it was not
+found through PATH. A version below the recommendation remains **PRESENT**,
+with **recommended_version_met: false**, so the overall status can be
+**DEGRADED** or **PARTIAL** without misclassifying the executable as missing.
+
+The command emits one JSON report containing the mission ID, check ID and
+timestamp, framework/project identity, host snapshot, Git and engine evidence,
+per-requirement observations, and an empty **approvals_required** list because
+ERC v1 performs no write, external or billable action. It never writes a report
+file by itself. Exit codes are **0** for **READY/PARTIAL**, **1** for **DEGRADED**,
+**2** for **BLOCKED**, and **3** for an invalid mission contract (no readiness
+report is emitted in that case).
+
+This increment does **not** make the TCR operational. It does not load or
+interpret **.claude/registries/tool-capabilities.yaml**, provider example files,
+or provider credentials; it does not install dependencies, call the network,
+inspect arbitrary environment variables, or change the Control Center UI.
+**NOT_CHECKED** must never be treated as available.
+
 ## 4. Tool Capability Registry
 
 ### 4.1 Capability-first model
