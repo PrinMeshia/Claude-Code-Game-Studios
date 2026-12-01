@@ -119,8 +119,10 @@ Never store tokens, API keys, passwords, cookies or secret-bearing environment v
 The first implementation is deliberately read-only and limited to mission requirements
 that can be verified without a provider adapter.
 
-A mission contract is JSON and is validated by
-**.claude/schemas/erc-mission-requirements.schema.json**. The executable entry point is:
+A mission contract is JSON, described by
+**.claude/schemas/erc-mission-requirements.schema.json** and checked by the
+matching Python standard-library validator in the executable. No JSON Schema
+runtime dependency is introduced. The executable entry point is:
 
 ~~~bash
 python .claude/scripts/environment-readiness.py \
