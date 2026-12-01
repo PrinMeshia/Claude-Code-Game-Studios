@@ -21,7 +21,25 @@ done
 [ -n "$TEST_PYTHON" ] || { echo "FAIL: Python 3 is required by the launcher test." >&2; exit 1; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/ccgs-launch-test.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+cleanup() {
+  local preserve_tmp=0
+  if [ -n "${JUNCTION_PROJECT:-}" ] && command -v cmd.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+    for label in hooks scripts; do
+      target="$JUNCTION_PROJECT/.claude/$label"
+      if [ -d "$target" ]; then
+        target_win="$(cygpath -aw "$target" 2>/dev/null || true)"
+        if [ -n "$target_win" ]; then cmd.exe //c rmdir "$target_win" >/dev/null 2>&1 || true; fi
+      fi
+      [ ! -d "$target" ] || preserve_tmp=1
+    done
+  fi
+  if [ "$preserve_tmp" -eq 0 ]; then
+    rm -rf "$TMP"
+  else
+    echo "WARNING: a Windows junction remains; preserving test directory to avoid traversing it: $TMP" >&2
+  fi
+}
+trap cleanup EXIT HUP INT TERM
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
