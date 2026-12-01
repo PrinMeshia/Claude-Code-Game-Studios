@@ -24,8 +24,47 @@ _ccgs_context_physical_dir() {
   (cd -P "$1" 2>/dev/null && pwd -P)
 }
 
+_ccgs_context_read_project_id() {
+  awk '
+    function trim(s) {
+      sub(/\r$/, "", s)
+      sub(/^[[:space:]]+/, "", s)
+      sub(/[[:space:]]+$/, "", s)
+      return s
+    }
+    function scalar(s, q) {
+      s = trim(s)
+      sub(/[[:space:]]+#.*$/, "", s)
+      s = trim(s)
+      q = substr(s, 1, 1)
+      if (length(s) >= 2 && (q == "\"" || q == sprintf("%c", 39)) && substr(s, length(s), 1) == q)
+        s = substr(s, 2, length(s) - 2)
+      return trim(s)
+    }
+    /^project:[[:space:]]*($|#)/ { in_project = 1; next }
+    in_project && /^[^[:space:]#]/ { in_project = 0 }
+    in_project && /^[[:space:]]+id:[[:space:]]*/ {
+      value = $0
+      sub(/^[[:space:]]+id:[[:space:]]*/, "", value)
+      print scalar(value)
+      exit
+    }
+  ' "$1"
+}
+
+_ccgs_context_id_matches() {
+  [ "$1" = "$2" ] && return 0
+  case "\${OSTYPE:-}" in
+    msys*|cygwin*|win32*)
+      [ "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" = \\
+        "$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')" ]
+      ;;
+    *) return 1 ;;
+  esac
+}
+
 ccgs_context_resolve() {
-  local selector script_dir workspace_root projects_root selected_root selected_id
+  local selector script_dir workspace_root projects_root selected_root selected_id declared_id
   selector="${1:-${CCGS_PROJECT_ROOT:-}}"
 
   script_dir="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)" || {
@@ -97,6 +136,16 @@ ccgs_context_resolve() {
       _ccgs_context_error "project.yaml missing in selected project: $selected_root"
       return 1
     }
+    declared_id="$(_ccgs_context_read_project_id "$selected_root/project.yaml")"
+    [ -n "$declared_id" ] || {
+      _ccgs_context_error "project.id missing or unreadable in: $selected_root/project.yaml"
+      return 1
+    }
+    if ! _ccgs_context_id_matches "$selected_id" "$declared_id"; then
+      _ccgs_context_error "project.id '$declared_id' does not match selected directory '$selected_id'"
+      return 1
+    fi
+    selected_id="$declared_id"
   fi
 
   CCGS_FRAMEWORK_ROOT="$workspace_root"
