@@ -1,0 +1,42 @@
+# Secret-free source-control provider instance examples.
+# This file is illustrative and is not a live connection inventory.
+# Never put tokens, passwords, cookies or private keys in this file.
+# All instances remain disabled until configuration and permissions are verified.
+
+schema_version: 1
+configuration_status: example_only
+
+instances:
+  - id: github-com
+    provider: github
+    base_url: https://github.com
+    api_base_url: https://api.github.com
+    auth:
+      method: token
+      secret_ref: env:CCGS_GITHUB_TOKEN
+    discovery_status: NOT_CHECKED
+    enabled: false
+
+  - id: gitlab-com
+    provider: gitlab
+    base_url: https://gitlab.com
+    api_base_url: https://gitlab.com/api/v4
+    api_version: v4
+    auth:
+      method: token
+      secret_ref: env:CCGS_GITLAB_TOKEN
+    discovery_status: NOT_CHECKED
+    enabled: false
+
+  - id: gitlab-self-hosted
+    provider: gitlab
+    # May include a relative URL path, for example https://gitlab.example.net/gitlab.
+    base_url: https://gitlab.example.net
+    # If omitted, derive from base_url + /api/v4 after URL normalization.
+    api_base_url: null
+    api_version: v4
+    auth:
+      method: token
+      secret_ref: env:CCGS_GITLAB_SELF_HOSTED_TOKEN
+    discovery_status: NOT_CHECKED
+    enabled: false

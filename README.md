@@ -136,6 +136,7 @@ Hooks fail gracefully if optional tools are missing — you just lose validation
 
    Other ways in:
    - `/next-step` — names the one next step wherever you are
+   - `/goal-loop [goal]` — carries a bounded development goal through verified iterations
    - `/brainstorm` — explore game ideas from scratch
    - `/setup-engine godot 4.7` — configure an engine if you already know you want one
    - `/project-stage-detect` — analyze an existing project
@@ -217,6 +218,12 @@ Already using an older version of this template? See [UPGRADING.md](UPGRADING.md
 for step-by-step migration instructions, a breakdown of what changed between
 versions, and which files are safe to overwrite vs. which need a manual merge.
 
+## Source-control providers
+
+CCGS can be used with projects hosted independently from the framework repository. The framework may remain on GitHub while an individual game uses GitLab. GitLab.com and GitLab Self-Managed are treated as instances of the same provider adapter.
+
+The provider-neutral architecture, project configuration contract and staged integration plan are documented in [Source Control Provider Abstraction](docs/architecture/source-control-provider-abstraction.md). This is an architecture proposal, not a claim that GitLab support is already implemented.
+
 ## Multi-project workspace
 
 The repository can host multiple independent game projects under `projects/`:
@@ -246,6 +253,22 @@ for the migration boundaries and implementation requirements.
 
 ---
 
+## Environment Readiness and Tool Capabilities
+
+The framework also defines a staged architecture for mission-scoped environment
+checks (ERC) and provider-neutral tool capability routing (TCR). Meshy and
+Higgsfield are documented as optional provider candidates; their presence in
+example configuration does not imply a live connection or verified operation.
+
+- [Architecture contract](docs/architecture/environment-readiness-and-tool-capability-registry.md)
+- [Integration prompt for Claude Code](PROMPT-INTEGRATION-CCGS.md)
+- [Integration checklist](INTEGRATION-CHECKLIST.md)
+- [Capability catalogue](.claude/registries/tool-capabilities.yaml)
+- [Example provider profiles](.claude/registries/providers.example.yaml)
+
+These files define the proposed contracts and rollout gates. They do not claim
+that provider adapters or ERC/TCR runtime behavior are already implemented.
+
 ## Project Structure
 
 ```
@@ -254,7 +277,7 @@ project.yaml                        # Project settings: engine, modes, goal
 .claude/
   settings.json                     # Hooks, permissions, safety rules
   agents/                           # 49 agent definitions (markdown + YAML frontmatter)
-  skills/                           # 75 skills, plus three old names (a subdirectory each)
+  skills/                           # 76 skills, plus three old names (a subdirectory each)
   hooks/                            # 18 scripts (bash) — 15 event hooks, two helpers they
                                     #   source (yaml-helper.sh, update-check.sh), and one
                                     #   opt-in diagnostic you wire yourself
@@ -286,7 +309,7 @@ studio-tests/                       # QA for the skills and agents themselves �
 
 Claude Code Game Studios is a template you are meant to edit. `studio-tests/` is how
 you check that an edited or newly written skill still holds up — a catalog of all
-75 skills and 49 agents, per-category quality rubrics, behavioral specs, and
+76 skills and 49 agents, per-category quality rubrics, behavioral specs, and
 templates for writing specs of your own.
 
 ```
@@ -411,7 +434,7 @@ matches your project (a web project uses the general programmers):
 
 ### Slash Commands
 
-Type `/` in Claude Code to access all 75 skills (plus three old names that point to their new ones):
+Type `/` in Claude Code to access all 76 skills (plus three old names that point to their new ones):
 
 **Make a Game**
 `/prototype` `/cut`

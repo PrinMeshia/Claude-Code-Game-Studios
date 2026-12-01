@@ -1,0 +1,71 @@
+# Example provider configuration — copy and adapt only after inspecting the
+# actual adapter/MCP tools exposed in the target environment.
+#
+# This is NOT a live connection inventory. All providers are disabled.
+# Never put API keys, tokens, passwords or cookies in this file.
+# Use environment injection or an approved secret store and store only a
+# non-secret reference here.
+
+schema_version: 1
+configuration_status: example_only
+
+providers:
+  - id: meshy
+    display_name: Meshy
+    category: 3d_asset_generation
+    adapter:
+      type: mcp
+      connection_ref: "<configured-mcp-connection-name>"
+      discovered_operations: []
+      discovery_status: NOT_CHECKED
+    candidate_capabilities:
+      - asset.generate_3d
+      - asset.retexture
+      - asset.remesh
+      - asset.rig
+      - asset.animate
+    authentication:
+      status: NOT_CHECKED
+      secret_ref: "<secret-store-reference>"
+    commercial:
+      pricing_status: NOT_CHECKED
+      quota_status: NOT_CHECKED
+      require_approval_before_billable_use: true
+    data_policy:
+      transfer_status: NOT_CHECKED
+      retention_terms_status: NOT_CHECKED
+      usage_rights_status: NOT_CHECKED
+    health_check:
+      method: "<documented-non-billable-read-only-probe>"
+      billable: false
+      last_status: NOT_CHECKED
+    enabled: false
+
+  - id: higgsfield
+    display_name: Higgsfield
+    category: visual_and_video_generation
+    adapter:
+      type: mcp
+      connection_ref: "<configured-mcp-connection-name>"
+      discovered_operations: []
+      discovery_status: NOT_CHECKED
+    candidate_capabilities:
+      - image.generate
+      - image.edit
+      - video.generate
+    authentication:
+      status: NOT_CHECKED
+      secret_ref: "<secret-store-reference>"
+    commercial:
+      pricing_status: NOT_CHECKED
+      quota_status: NOT_CHECKED
+      require_approval_before_billable_use: true
+    data_policy:
+      transfer_status: NOT_CHECKED
+      retention_terms_status: NOT_CHECKED
+      usage_rights_status: NOT_CHECKED
+    health_check:
+      method: "<documented-non-billable-read-only-probe>"
+      billable: false
+      last_status: NOT_CHECKED
+    enabled: false

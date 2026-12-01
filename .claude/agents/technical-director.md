@@ -2,8 +2,8 @@
 name: technical-director
 description: "High-level technical decisions — engine architecture, technology choices, performance strategy, technical risk, cross-system conflicts."
 tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch
-model: opus
-maxTurns: 30
+model: sonnet
+maxTurns: 16
 memory: project
 ---
 

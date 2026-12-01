@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/PrinMeshia/Claude-Code-Game-Studios/blob/main/.claude/schemas/erc-mission-requirements.schema.json",
+  "title": "CCGS Environment Readiness mission requirements",
+  "description": "Version 1 mission-scoped, read-only readiness requirements. Provider capabilities are recorded as NOT_CHECKED until a verified discovery adapter exists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mission_id", "requirements"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "mission_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selector": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional project id or absolute path accepted by project-context.sh. CLI --project takes precedence."
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/executableRequirement" },
+          { "$ref": "#/$defs/providerCapabilityRequirement" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "common": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "kind": { "type": "string" },
+        "mandatory": {
+          "type": "boolean",
+          "default": true,
+          "description": "When false, an unmet requirement contributes PARTIAL rather than BLOCKED."
+        }
+      }
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+){0,3}$",
+      "description": "Numeric version with one to four components."
+    },
+    "executableRequirement": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": { "$ref": "#/$defs/common/properties/id" },
+            "kind": { "const": "executable" },
+            "mandatory": { "$ref": "#/$defs/common/properties/mandatory" },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$",
+              "description": "Executable basename resolved through PATH; paths and shell expressions are forbidden."
+            },
+            "min_version": { "$ref": "#/$defs/version" },
+            "recommended_version": { "$ref": "#/$defs/version" }
+          }
+        }
+      ]
+    },
+    "providerCapabilityRequirement": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["capability_id"],
+          "properties": {
+            "id": { "$ref": "#/$defs/common/properties/id" },
+            "kind": { "const": "provider_capability" },
+            "mandatory": { "$ref": "#/$defs/common/properties/mandatory" },
+            "capability_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_.-]*$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
