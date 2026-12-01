@@ -220,7 +220,7 @@ adopt_exact_copy() {
   }
   backup_root="$git_dir/ccgs-runtime-backups"
   mkdir -p "$backup_root"
-  backup_path="$backup_root/$label-$(date +%Y%m%d%H%M%S)-$"
+  backup_path="$backup_root/$label-$(date +%Y%m%d%H%M%S)-$$"
   if [ -e "$backup_path" ]; then
     echo "launch-project: backup destination already exists: $backup_path" >&2
     return 1
