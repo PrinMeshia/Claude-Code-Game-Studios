@@ -244,6 +244,10 @@ Technical validation is format- and destination-specific. Examples:
 
 Creative approval is separate from technical validation. A valid GLB is not automatically a good character; a high-resolution image is not automatically approved concept art.
 
+## Source-control provider integration
+
+Source-control hosting is project-scoped and provider-neutral. The framework repository's host must not determine the active project's host. Keep local Git transport separate from forge APIs. GitHub and GitLab adapters expose normalized SCM capabilities; GitLab.com and GitLab Self-Managed use the same adapter with configurable instance URLs. See [Source Control Provider Abstraction](source-control-provider-abstraction.md) for the contract and staged rollout.
+
 ## 7. Integration with existing CCGS
 
 - Keep the Creative Director as the creative request entry point where the existing workflow assigns that role.
