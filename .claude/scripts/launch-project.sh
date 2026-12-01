@@ -72,6 +72,17 @@ export CCGS_PROJECT_ID="$PROJECT_ID"
 # A child project must be its own Git repository (or submodule root).
 # This prevents writes from landing in an enclosing repository by accident.
 if [ "$PROJECT_ID" != "." ]; then
+  PYTHON=""
+  for candidate in python python3 py; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' >/dev/null 2>&1; then
+      PYTHON="$candidate"
+      break
+    fi
+  done
+  if [ -z "$PYTHON" ]; then
+    echo "launch-project: Python 3 is required to prepare the session hook settings." >&2
+    exit 5
+  fi
   if ! command -v git >/dev/null 2>&1; then
     echo "launch-project: Git is required to verify the selected repository root." >&2
     exit 6
@@ -82,15 +93,24 @@ if [ "$PROJECT_ID" != "." ]; then
     exit 6
   fi
   GIT_ROOT="$(cd -P "$GIT_ROOT" 2>/dev/null && pwd -P)"
+  # Compare filesystem identity rather than path spelling. os.path.samefile
+  # follows NTFS directory junctions as well as symlinks, and avoids drive-letter
+  # and case differences between Git Bash and native Windows paths.
   paths_equal() {
     local left="$1" right="$2"
     if command -v cygpath >/dev/null 2>&1; then
-      left="$(cygpath -am "$left" 2>/dev/null)" || return 1
-      right="$(cygpath -am "$right" 2>/dev/null)" || return 1
-      left="$(printf '%s' "$left" | tr '[:upper:]' '[:lower:]')"
-      right="$(printf '%s' "$right" | tr '[:upper:]' '[:lower:]')"
+      left="$(cygpath -aw "$left" 2>/dev/null)" || return 1
+      right="$(cygpath -aw "$right" 2>/dev/null)" || return 1
     fi
-    [ "$left" = "$right" ]
+    "$PYTHON" - "$left" "$right" <<'PY'
+import os
+import sys
+try:
+    same = os.path.samefile(sys.argv[1], sys.argv[2])
+except (OSError, ValueError):
+    same = False
+raise SystemExit(0 if same else 1)
+PY
   }
   if ! paths_equal "$GIT_ROOT" "$PROJECT_ROOT"; then
     echo "launch-project: selected project is nested inside another Git repository." >&2
@@ -134,7 +154,9 @@ directory_is_exact_copy() {
   local source_dir="$1" target_dir="$2"
   [ -d "$source_dir" ] && [ -d "$target_dir" ] || return 1
   directory_has_no_symlinks "$source_dir" "$target_dir" || return 1
-  diff -qr "$source_dir" "$target_dir" >/dev/null 2>&1
+  # Ignore only CR immediately before LF: Windows core.autocrlf checkouts may
+  # differ in line endings while preserving identical text content.
+  diff -qr --strip-trailing-cr "$source_dir" "$target_dir" >/dev/null 2>&1
 }
 
 directory_matches_framework_history() {
@@ -151,7 +173,7 @@ directory_matches_framework_history() {
     mkdir -p "$temp_dir/archive"
     if git -C "$FRAMEWORK_ROOT" archive "$revision" ".claude/$label" 2>/dev/null | tar -x -C "$temp_dir/archive" 2>/dev/null; then
       archived_dir="$temp_dir/archive/.claude/$label"
-      if [ -d "$archived_dir" ] && diff -qr "$archived_dir" "$target_dir" >/dev/null 2>&1; then
+      if [ -d "$archived_dir" ] && diff -qr --strip-trailing-cr "$archived_dir" "$target_dir" >/dev/null 2>&1; then
         rm -rf "$temp_dir"
         return 0
       fi
@@ -165,6 +187,11 @@ directory_matches_framework_history() {
 preflight_shared_directory() {
   local source_dir="$1" target_dir="$2" label="$3" actual expected
   if [ -d "$target_dir" ]; then
+    # Detect symlinks and NTFS junctions before comparing directory contents.
+    # Windows junctions are directories, so find(1) -type l does not detect them.
+    if paths_equal "$target_dir" "$source_dir"; then
+      return 3
+    fi
     actual="$(cd -P "$target_dir" 2>/dev/null && pwd -P)" || actual=""
     expected="$(cd -P "$source_dir" 2>/dev/null && pwd -P)" || expected=""
     if [ -n "$actual" ] && paths_equal "$actual" "$expected"; then
@@ -302,17 +329,6 @@ if [ "$PROJECT_ID" != "." ]; then
     printf '/.claude/scripts\n' >> "$EXCLUDE_FILE"
   fi
 
-  PYTHON=""
-  for candidate in python python3 py; do
-    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' >/dev/null 2>&1; then
-      PYTHON="$candidate"
-      break
-    fi
-  done
-  if [ -z "$PYTHON" ]; then
-    echo "launch-project: Python 3 is required to prepare the session hook settings." >&2
-    exit 5
-  fi
 
   SETTINGS_FILE="$(mktemp "${TMPDIR:-/tmp}/ccgs-hooks.XXXXXX")"
   if ! "$PYTHON" - "$FRAMEWORK_ROOT/.claude/settings.json" "$SETTINGS_FILE" <<'PY'
