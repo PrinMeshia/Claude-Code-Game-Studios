@@ -139,7 +139,9 @@ Supported requirement kinds:
 - **executable**: the contract supplies an executable *basename*, never a path or
   shell command. ERC resolves it through **PATH** and runs only the fixed
   [executable, "--version"] argument vector, without a shell, with a five-second
-  timeout. Raw stdout/stderr is not retained in the report. A numeric version is
+  timeout. Raw stdout/stderr is not retained in the report. Child processes receive only
+an explicit non-secret environment allowlist; arbitrary user variables are
+not forwarded. A numeric version is
   compared component-by-component against **min_version** and
   **recommended_version**.
 - **provider_capability**: records the capability ID but returns **NOT_CHECKED**.
