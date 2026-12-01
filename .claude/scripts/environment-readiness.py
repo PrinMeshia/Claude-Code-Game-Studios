@@ -377,7 +377,7 @@ def collect_project(selector):
         project["detail"] = "PROJECT_NOT_GIT_ROOT"
         return project
 
-    branch_result = _run_read_only([git, "-C", resolved_project, "rev-parse", "--abbrev-ref", "HEAD"])
+    branch_result = _run_read_only([git, "-C", resolved_project, "branch", "--show-current"])
     status_result = _run_read_only(
         [git, "-C", resolved_project, "status", "--porcelain", "--untracked-files=normal"]
     )
