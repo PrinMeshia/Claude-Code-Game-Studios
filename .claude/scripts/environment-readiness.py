@@ -34,6 +34,12 @@ PACKAGE_MANAGERS = (
     "brew", "dnf", "apt-get", "apt", "winget", "choco", "zypper",
     "pacman", "apk", "nix",
 )
+SAFE_ENVIRONMENT_KEYS = (
+    "PATH", "PATHEXT", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+    "SYSTEMROOT", "WINDIR", "COMSPEC", "SHELL", "TMPDIR", "TMP", "TEMP",
+    "LANG", "LC_ALL", "LC_CTYPE", "TERM", "MSYSTEM", "MSYSTEM_PREFIX",
+    "MSYS2_PATH_TYPE", "CCGS_PROJECT_ROOT",
+)
 
 
 class RequirementsError(ValueError):
@@ -161,6 +167,18 @@ def load_requirements(path):
     }
 
 
+def _safe_environment(overrides=None):
+    """Pass only non-secret runtime context to child probes and shared helpers."""
+    safe = {
+        key: os.environ[key]
+        for key in SAFE_ENVIRONMENT_KEYS
+        if key in os.environ
+    }
+    if overrides:
+        safe.update(overrides)
+    return safe
+
+
 def _run_read_only(argv, env=None, timeout=PROCESS_TIMEOUT_SECONDS):
     try:
         return subprocess.run(
@@ -172,7 +190,7 @@ def _run_read_only(argv, env=None, timeout=PROCESS_TIMEOUT_SECONDS):
             errors="replace",
             timeout=timeout,
             check=False,
-            env=env,
+            env=_safe_environment(env),
         )
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
@@ -380,12 +398,14 @@ def collect_project(selector):
     }
 
     if os.path.isfile(YAML_HELPER):
-        helper_env = os.environ.copy()
         # Keep the original Bash-visible paths in the environment. Git Bash
-        # and native Python use different path syntaxes on Windows.
-        helper_env["CCGS_FRAMEWORK_ROOT"] = values["framework_root"]
-        helper_env["CCGS_PROJECT_ROOT"] = values["project_root"]
-        helper_env["CCGS_PROJECT_ID"] = values["project_id"]
+        # and native Python use different path syntaxes on Windows. Do not
+        # forward arbitrary user environment variables to the shared helper.
+        helper_env = _safe_environment({
+            "CCGS_FRAMEWORK_ROOT": values["framework_root"],
+            "CCGS_PROJECT_ROOT": values["project_root"],
+            "CCGS_PROJECT_ID": values["project_id"],
+        })
         project_yaml_root = values["project_root"]
         project["engine"] = {
             "name": _yaml_value(bash, _bash_path(YAML_HELPER), project_yaml_root, "engine.name", helper_env),
