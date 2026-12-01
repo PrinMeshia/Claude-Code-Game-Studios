@@ -218,6 +218,12 @@ Already using an older version of this template? See [UPGRADING.md](UPGRADING.md
 for step-by-step migration instructions, a breakdown of what changed between
 versions, and which files are safe to overwrite vs. which need a manual merge.
 
+## Source-control providers
+
+CCGS can be used with projects hosted independently from the framework repository. The framework may remain on GitHub while an individual game uses GitLab. GitLab.com and GitLab Self-Managed are treated as instances of the same provider adapter.
+
+The provider-neutral architecture, project configuration contract and staged integration plan are documented in [Source Control Provider Abstraction](docs/architecture/source-control-provider-abstraction.md). This is an architecture proposal, not a claim that GitLab support is already implemented.
+
 ## Multi-project workspace
 
 The repository can host multiple independent game projects under `projects/`:
