@@ -100,6 +100,7 @@ cat > "$TMP/bin/claude" <<'CLAUDE'
   printf 'framework=%s\n' "${CCGS_FRAMEWORK_ROOT:-}"
   printf 'project=%s\n' "${CCGS_PROJECT_ROOT:-}"
   printf 'id=%s\n' "${CCGS_PROJECT_ID:-}"
+  printf 'gateguard=%s\n' "${GATEGUARD_EXEMPT_GLOBS:-}"
   previous=""
   for arg in "$@"; do
     printf 'arg=%s\n' "$arg"
@@ -118,6 +119,7 @@ chmod +x "$TMP/bin/claude"
 
 export PATH="$TMP/bin:$PATH"
 export CCGS_TEST_LOG="$TMP/claude.log"
+export GATEGUARD_EXEMPT_GLOBS="existing/scratch/**"
 
 (
   cd "$FRAMEWORK"
@@ -127,6 +129,7 @@ EXPECTED_PROJECT="$(cd -P "$FRAMEWORK/projects/covLab" && pwd -P)"
 EXPECTED_FRAMEWORK="$(cd -P "$FRAMEWORK" && pwd -P)"
 if ! grep -F "cwd=$EXPECTED_PROJECT" "$CCGS_TEST_LOG" >/dev/null; then echo "Expected cwd: [$EXPECTED_PROJECT]" >&2; cat "$CCGS_TEST_LOG" >&2; fail "Claude cwd is not selected project"; fi
 grep -F "project=$EXPECTED_PROJECT" "$CCGS_TEST_LOG" >/dev/null || fail "project context was not exported"
+grep -F 'gateguard=existing/scratch/**,**/documentation/**/*.md,**/docs/**/*.md' "$CCGS_TEST_LOG" >/dev/null || fail "GateGuard documentation exemptions were not appended while preserving operator globs"
 grep -F "framework=$EXPECTED_FRAMEWORK" "$CCGS_TEST_LOG" >/dev/null || fail "framework context was not exported"
 grep -F "arg=--add-dir" "$CCGS_TEST_LOG" >/dev/null || fail "framework was not added as a resource directory"
 grep -F '"hooks"' "$CCGS_TEST_LOG" >/dev/null || fail "session hook settings were not passed"
