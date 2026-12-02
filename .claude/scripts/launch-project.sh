@@ -72,6 +72,25 @@ export CCGS_PROJECT_ID="$PROJECT_ID"
 # A child project must be its own Git repository (or submodule root).
 # This prevents writes from landing in an enclosing repository by accident.
 if [ "$PROJECT_ID" != "." ]; then
+  # ECC GateGuard fact-forcing is valuable for code and schema changes, but its
+  # importer/API questions have no signal for ordinary Markdown documentation.
+  # Scope the exemption to project docs only; preserve operator-supplied globs
+  # and leave code, tests, configuration and destructive-command checks gated.
+  CCGS_GATEGUARD_DOC_GLOBS='**/documentation/**/*.md,**/docs/**/*.md'
+  _ccgs_globs="${GATEGUARD_EXEMPT_GLOBS:-}"
+  IFS=',' read -r -a _ccgs_existing_globs <<< "$_ccgs_globs"
+  for _ccgs_glob in ${CCGS_GATEGUARD_DOC_GLOBS//,/ } ; do
+    _ccgs_found=0
+    for _ccgs_existing in "${_ccgs_existing_globs[@]}"; do
+      if [ "$_ccgs_existing" = "$_ccgs_glob" ]; then _ccgs_found=1; break; fi
+    done
+    if [ "$_ccgs_found" -eq 0 ]; then
+      _ccgs_globs="${_ccgs_globs:+$_ccgs_globs,}$_ccgs_glob"
+      _ccgs_existing_globs+=("$_ccgs_glob")
+    fi
+  done
+  export GATEGUARD_EXEMPT_GLOBS="$_ccgs_globs"
+
   PYTHON=""
   for candidate in python python3 py; do
     if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' >/dev/null 2>&1; then
