@@ -830,6 +830,105 @@ skills:
     priority: low
     category: utility
 
+  - name: 3d-production-routing
+    spec: studio-tests/skills/utility/3d-production-routing.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: blender-game-animation
+    spec: studio-tests/skills/utility/blender-game-animation.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: game-animation-integration
+    spec: studio-tests/skills/utility/game-animation-integration.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: game-vfx-workflow
+    spec: studio-tests/skills/utility/game-vfx-workflow.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: gameplay-visual-review
+    spec: studio-tests/skills/utility/gameplay-visual-review.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: materials-to-game
+    spec: studio-tests/skills/utility/materials-to-game.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: character-sheet-pipeline
+    spec: studio-tests/skills/utility/character-sheet-pipeline.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: image-reference-workflow
+    spec: studio-tests/skills/utility/image-reference-workflow.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
+  - name: motion-reference-workflow
+    spec: studio-tests/skills/utility/motion-reference-workflow.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: low
+    category: utility
+
 agents:
   # Tier 1 Directors
   - name: creative-director
